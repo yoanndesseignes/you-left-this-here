@@ -69,7 +69,6 @@ function start() {
   const field = new Field(small ? 0.62 : 1, innerWidth < innerHeight);
   const stage = new Stage({ points: small ? 16000 : 42000 });
   const level = new Level(), swell = new Swell($('#swell'));
-  renderer.localClippingEnabled = true;
   scene.add(level.mesh, ocean.mesh, title.mesh, field.group, stage.group);
   ocean.uniforms.uText.value = title.texture; ocean.uniforms.uCenter.value = END;
 
@@ -131,7 +130,7 @@ function start() {
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
     camera.aspect = W / H;
     title.draw(portrait);
-    away = 150;
+    away = 105;
     const viewH = 2 * away * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const tw = Math.min(viewH * camera.aspect * 0.94, (viewH * (portrait ? 0.54 : 0.545)) / title.ratio);
     title.mesh.scale.set(tw, tw * title.ratio, 1);
@@ -199,7 +198,7 @@ function start() {
 
     /* Caméra : hauteur, recul, inclinaison, décentrage de l'objectif */
     // Un seul mouvement d'un bout à l'autre : on avance, on s'élève, puis on ne fait plus que descendre.
-    const gridH = portrait ? 51 : 26;
+    const gridH = portrait ? 51 : 26 * Math.max(1, 1.75 / camera.aspect); // toute la grille tient à droite du texte
     // D'abord on avance entre les déchets, le titre recule d'autant ; ensuite seulement on s'élève.
     const sail = range(t, 0.03, 0.74);
     const sailZ = START + (END - START) * sail;
@@ -247,16 +246,13 @@ function start() {
     ocean.mesh.visible = grid < 1;
     ocean.mesh.position.set(0, 0, t < 2 ? camera.position.z - 40 : END);
     CONTACT.z.value = camera.position.z - 46;
-    // Le titre reste dans le ciel, posé sur l'horizon, puis se couche derrière quand la caméra monte.
-    const skyline = camera.position.y - 0.5 - ease(range(t, 0.71, 0.82)) * (title.mesh.scale.y + 1);
-    // Découpe le long du regard qui rase le bord de la mer, à 390 unités devant la caméra.
-    title.horizon.normal.set(0, 390, 0.6 - camera.position.y).normalize();
-    title.horizon.constant = -title.horizon.normal.dot(camera.position);
+    // Le titre est debout dans la mer, au loin : les vagues lui passent devant les pieds. Il coule quand la caméra monte.
+    const skyline = -0.9 - ease(range(t, 0.71, 0.82)) * (title.mesh.scale.y + 2);
     title.mesh.position.set(camera.position.x, skyline, sailZ - away);
     u.uTextZ.value = sailZ - away;
     u.uRect.value.x = camera.position.x - title.mesh.scale.x / 2; u.uRect.value.y = skyline;
     title.mesh.visible = t < 0.82;
-    write(status, 'status', t < 0.04 ? 'Scroll' : t < 0.74 ? (coarse ? 'Tap anything floating' : 'Click anything floating') : '');
+    write(status, 'status', t < 0.04 ? 'Scroll' : t < 0.74 ? (coarse ? 'Tap something that floats' : 'Click on something that floats') : '');
     field.group.visible = t < 3.99;
     if (field.group.visible && field.objects.length) {
       far = t < 0.8 ? 60 : 110;
@@ -386,6 +382,6 @@ function start() {
     await renderer.compileAsync(scene, camera);
   }).catch((err) => {
     console.error(err);
-    if (!root.classList.contains('ready')) loader.fail('The 3D models did not load. Reload the page to try again.');
+    if (!root.classList.contains('ready')) loader.fail('The 3D models didn’t load. Reload the page to try again.');
   });
 }
