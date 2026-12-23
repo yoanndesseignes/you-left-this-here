@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const FONT = "900 200px 'Mona Sans Variable', 'Helvetica Neue', Arial, sans-serif";
 
-/** Le titre, planté dans l'eau : chaque ligne est étirée pour occuper toute la largeur. */
+/** Le titre, posé dans le ciel, loin derrière les déchets : chaque ligne est étirée à la même largeur. */
 export class Title {
   constructor() {
     this.canvas = document.createElement('canvas');
@@ -11,9 +11,10 @@ export class Title {
     this.texture.anisotropy = 8;
     this.mesh = new THREE.Mesh(
       new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0),
-      // Il écrit la profondeur : ce qui est derrière lui reste caché. Dessiné après la mer, ses bords restent lisses.
-      new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, depthWrite: true, alphaTest: 0.02, toneMapped: false, fog: false }),
+      new THREE.MeshBasicMaterial({ map: this.texture, transparent: true, depthWrite: false, toneMapped: false, fog: false }),
     );
+    this.horizon = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0); // rien n'est dessiné sous l'horizon
+    this.mesh.material.clippingPlanes = [this.horizon];
     this.mesh.renderOrder = -1; // avant les autres objets transparents
   }
 

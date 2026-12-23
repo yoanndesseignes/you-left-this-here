@@ -5,7 +5,7 @@ import { Swell } from './swell.js';
  * de l'horizon de la première scène. On choisit d'entrer avec ou sans le son,
  * puis la scène prend sa place sans coupure.
  */
-const HORIZON = 0.402; // hauteur de l'horizon au début, en part de l'écran depuis le bas
+const HORIZON = 0.336; // hauteur de l'horizon au début, en part de l'écran depuis le bas
 const root = document.documentElement;
 const el = document.querySelector('#loader');
 const tide = el.querySelector('#tide'), count = el.querySelector('#count'), digits = count.querySelector('b');

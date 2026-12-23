@@ -69,6 +69,7 @@ function start() {
   const field = new Field(small ? 0.62 : 1, innerWidth < innerHeight);
   const stage = new Stage({ points: small ? 16000 : 42000 });
   const level = new Level(), swell = new Swell($('#swell'));
+  renderer.localClippingEnabled = true;
   scene.add(level.mesh, ocean.mesh, title.mesh, field.group, stage.group);
   ocean.uniforms.uText.value = title.texture; ocean.uniforms.uCenter.value = END;
 
@@ -130,9 +131,9 @@ function start() {
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
     camera.aspect = W / H;
     title.draw(portrait);
-    away = portrait ? 36 : 33;
+    away = 150;
     const viewH = 2 * away * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const tw = Math.min(viewH * camera.aspect * 0.93, (viewH * (portrait ? 0.56 : 0.6)) / title.ratio);
+    const tw = Math.min(viewH * camera.aspect * 0.93, (viewH * (portrait ? 0.5 : 0.48)) / title.ratio);
     title.mesh.scale.set(tw, tw * title.ratio, 1);
     ocean.uniforms.uRect.value.set(0, 0, tw, tw * title.ratio);
     swell.resize(Math.min(devicePixelRatio, 2));
@@ -208,7 +209,7 @@ function start() {
       sail < 1 ? sailZ : track(t, [[0.74, END], [1, END + 2], [1.7, END - 8], [2.12, END], [9, END]]),
     );
     if (t < 1) camera.position.y += waveHeight(camera.position.x, camera.position.z, time, 1) * 0.35 * (1 - range(t, 0.72, 1));
-    camera.rotation.x = track(t, [[0, 0.075], [0.2, 0.045], [0.72, 0.045], [1, -0.72], [1.7, -1.25], [2.12, -Math.PI / 2], [2.93, -Math.PI / 2], [3.14, 0], [9, 0]]);
+    camera.rotation.x = track(t, [[0, 0.125], [0.2, 0.1], [0.72, 0.1], [1, -0.72], [1.7, -1.25], [2.12, -Math.PI / 2], [2.93, -Math.PI / 2], [3.14, 0], [9, 0]]);
     camera.updateProjectionMatrix();
     const shift = track(t, [[1.7, 0], [2.12, 1], [2.93, 1], [3.14, 0]]);
     camera.projectionMatrix.elements[8] = portrait ? 0 : -0.42 * shift;
@@ -246,16 +247,19 @@ function start() {
     ocean.mesh.visible = grid < 1;
     ocean.mesh.position.set(0, 0, t < 2 ? camera.position.z - 40 : END);
     CONTACT.z.value = camera.position.z - 46;
-    // Le titre coule pendant que la caméra monte.
-    const sunk = ease(range(t, 0.74, 0.94)) * (title.mesh.scale.y + 2);
-    title.mesh.position.set(camera.position.x, 0.1 - sunk, sailZ - away);
+    // Le titre reste dans le ciel, juste au-dessus de l'horizon, puis se couche derrière quand la caméra monte.
+    const skyline = camera.position.y + 4 - ease(range(t, 0.71, 0.82)) * (title.mesh.scale.y + 5);
+    // Découpe le long du regard qui rase le bord de la mer, à 390 unités devant la caméra.
+    title.horizon.normal.set(0, 390, 0.6 - camera.position.y).normalize();
+    title.horizon.constant = -title.horizon.normal.dot(camera.position);
+    title.mesh.position.set(camera.position.x, skyline, sailZ - away);
     u.uTextZ.value = sailZ - away;
-    u.uRect.value.x = camera.position.x - title.mesh.scale.x / 2; u.uRect.value.y = 0.1 - sunk;
-    title.mesh.visible = t < 0.95;
+    u.uRect.value.x = camera.position.x - title.mesh.scale.x / 2; u.uRect.value.y = skyline;
+    title.mesh.visible = t < 0.82;
     write(status, 'status', t < 0.04 ? 'Scroll' : t < 0.74 ? (coarse ? 'Tap anything floating' : 'Click anything floating') : '');
     field.group.visible = t < 3.99;
     if (field.group.visible && field.objects.length) {
-      far = t < 0.8 ? away : 110;
+      far = t < 0.8 ? 60 : 110;
       canPick = t < 1.7 || (t > 3.24 && t < 3.56);
       if (mouse && canPick) {
         ray.setFromCamera(mouse, camera);
@@ -269,7 +273,6 @@ function start() {
       } else if (hover) { hover = null; tag.classList.remove('on'); document.body.style.cursor = ''; }
       const floating = field.update({
         time, amp, camera, hover: card.object ?? hover,
-        title: { x: title.mesh.position.x, z: title.mesh.position.z, half: title.mesh.scale.x / 2, up: 1 - ease(range(t, 0.86, 0.94)) },
         grid, front, step: track(t, [[2.2, 0], [2.32, 1], [2.45, 1], [2.55, 2], [2.66, 2], [2.76, 3]]),
         deep: range(t, 2.95, 3.17), lift: Math.max(0, camera.position.y + 4), top: 2, bottom: -78, fade: ease(range(t, 3.52, 3.66)),
       });

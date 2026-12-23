@@ -253,7 +253,7 @@ export class Field {
     }
   }
 
-  /** s : { time, amp, grid, step, deep, top, bottom, fade, hover, camera, title: { x, z, half, up } } */
+  /** s : { time, amp, grid, step, deep, top, bottom, fade, hover, camera } */
   update(s) {
     const m = new THREE.Matrix4(), v = new THREE.Vector3(), q = Q(), one = new THREE.Vector3();
     const swell = Q(), e = new THREE.Euler(), ball = new THREE.Sphere();
@@ -272,19 +272,13 @@ export class Field {
       if (s.deep === 0 && !inGrid && s.grid >= 1) continue;
       if (s.deep > 0 && !o.deep) continue;
       if (floating && !inGrid && o.z > s.camera.position.z + 30) continue;
-      let scale = o.size, tint = 1, dunk = 0;
+      let scale = o.size, tint = 1;
 
       if (s.deep < 1) {
         const h = waveHeight(o.x, o.z, s.time, s.amp);
         o.pos.set(o.x, h + o.lift * o.size, o.z);
         e.set(Math.sin(s.time * o.rate + o.phase) * 0.09 * s.amp, 0, Math.cos(s.time * o.rate * 0.8 + o.phase) * 0.09 * s.amp);
         o.quat.copy(swell.setFromEuler(e)).multiply(o.pose);
-
-        // Le titre traverse le champ : ce qu'il rencontre passe dessous et refait surface.
-        if (s.title.up > 0 && Math.abs(o.x - s.title.x) < s.title.half + o.r) {
-          dunk = (1 - ease(range(Math.abs(o.z - s.title.z), o.r + 0.1, o.r + 1.6))) * s.title.up;
-          o.pos.y -= dunk * (o.top + o.lift * o.size + 1.6);
-        }
 
         // Le disque d'aplat s'étend : chaque objet réagit quand il l'atteint.
         const from = Math.hypot(o.x, o.z - END);
@@ -323,8 +317,8 @@ export class Field {
       o.scale = scale;
       if (scale < 0.01) continue;
 
-      if (floating && dunk < 0.5 && Math.abs(o.z - cz) < reach) {
-        const k = scale * u.uWet.value * (1 - dunk * 2);
+      if (floating && Math.abs(o.z - cz) < reach) {
+        const k = scale * u.uWet.value;
         this.contact.data.set([o.pos.x, o.pos.z, o.wide * k, o.long * k], marks * 4); 
         this.contact.yaw[marks * 2] = o.yaw; this.contact.yaw[marks++ * 2 + 1] = LEAKS.has(o.spec.item) ? 1 : 0;
       }
