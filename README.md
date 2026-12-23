@@ -1,0 +1,35 @@
+# You left this here, V2
+
+## Lancer
+Double-clic sur `Lancer le site.command` (Node.js requis), ou :
+
+    npm install
+    npm run dev
+
+`npm run build` crée `dist/`, le dossier à mettre en ligne (Netlify, Vercel, OVH…).
+
+## Où modifier quoi
+| Quoi | Fichier |
+|---|---|
+| Chiffres, sources, objets, quantités, textes des encarts | `src/data.js` |
+| Textes des chapitres | `index.html` |
+| Couleurs, typographie, mise en page | `src/style.css` |
+| Mouvements de caméra, enchaînement des chapitres | `src/main.js` (`track(t, [[moment, valeur], …])`) |
+| Vagues, écume, pétrole, reflets et couleur de l'eau | `src/ocean.js` |
+| Passage sous l'eau, montée du blanc | `src/level.js` |
+| Page de chargement et boutons d'entrée | `src/loader.js`, `src/boot.js` |
+| Vaguelettes et petits déchets de la fin | `src/swell.js` |
+| Moment où chaque texte apparaît et disparaît | `cues` dans `src/main.js` |
+| Lumière du ciel, usure et brillance des objets | `src/light.js` |
+| Traversée (trajet, distance), placement des objets, grille des 100, chute | `src/field.js` |
+| Sac, frise des années, particules, inventaire | `src/stage.js` |
+
+`t` est la position dans l'histoire : 0 titre, 1 tonnes, 2 grille, 3 plongée, 4 années, 5 particules, 6 inventaire.
+La longueur de chaque chapitre est `--h` dans `index.html`, en pourcentage de la hauteur d'écran.
+
+## Ajouter un objet 3D
+Déposer le `.glb` avec les autres, puis :
+
+    node scripts/optimize-models.mjs <dossier des .glb d'origine>
+
+et ajouter une ligne dans `src/data.js`.

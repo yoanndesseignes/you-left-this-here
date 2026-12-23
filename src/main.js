@@ -1,0 +1,388 @@
+import * as THREE from 'three';
+import { DECAY, EXTRA, ITEMS, SOURCES, START_YEAR, THEMES, TONNES_PER_YEAR } from './data.js';
+import { clamp01, ease, range, track } from './math.js';
+import { END, Field, pathX, START } from './field.js';
+import { CONTACT, Ocean, waveHeight } from './ocean.js';
+import { Level } from './level.js';
+import { skyLight } from './light.js';
+import { Stage } from './stage.js';
+import { loader } from './loader.js';
+import { Swell } from './swell.js';
+import { Title } from './title.js';
+import { setDepth, toggleSound } from './sound.js';
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+const root = document.documentElement;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const small = matchMedia('(max-width: 760px)').matches;
+
+/* ---------- Contenu ---------- */
+
+const order = [];
+const refs = (keys) => keys.map((k) => {
+  if (!order.includes(k)) order.push(k);
+  const n = order.indexOf(k) + 1;
+  return `<a href="${SOURCES[k][2]}" target="_blank" rel="noopener" aria-label="Source ${n}: ${SOURCES[k][0]}, ${SOURCES[k][1]}">${n}</a>`;
+}).join('');
+const fill = (el) => { const s = document.createElement('span'); s.className = 'ref'; s.innerHTML = refs(el.dataset.src.split(' ')); el.replaceWith(s); };
+$$('main .ref').forEach(fill);
+const INFO = [...ITEMS, ...EXTRA];
+INFO.forEach((i) => refs([i.source, ...(i.more ? [i.more[2]] : [])]));
+$$('footer .ref').forEach(fill);
+$('#source-list').innerHTML = Object.entries(THEMES).map(([theme, name]) => `<section><h3>${name}</h3><ol>${
+  order.map((k, i) => [SOURCES[k], i + 1]).filter(([s]) => s[3] === theme)
+    .map(([[who, what, url], n]) => `<li value="${n}"><a href="${url}" target="_blank" rel="noopener"><i>${n}</i><b>${who}</b><span>${what}</span></a></li>`).join('')
+}</ol></section>`).join('');
+$('#decay').innerHTML = DECAY.map((d) => `<li>${d.name}<span>${Number.isFinite(d.years) ? `${d.years} years` : 'Never'}</span></li>`).join('');
+$('#inv-list').innerHTML = ITEMS.map((i, n) => `<li><button type="button" data-n="${n}">${i.name}</button></li>`).join('');
+
+/* ---------- Rendu ---------- */
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, powerPreference: 'high-performance' });
+} catch {
+  root.classList.add('no-gl');
+  loader.remove();
+}
+if (renderer) start();
+else {
+  $('#inv-name').textContent = 'Inventory';
+  $('#inv-figure').remove();
+  $('#inv-text').innerHTML = ITEMS.map((i) => `<b>${i.name}, ${i.figure}.</b> ${i.text}`).join('<br><br>');
+}
+
+function start() {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 420);
+  scene.environment = skyLight(renderer);
+  scene.background = new THREE.Color();
+  scene.fog = new THREE.Fog(0, 40, 190);
+  const sun = new THREE.DirectionalLight('#fff4e0', 2.6);
+  const rim = new THREE.DirectionalLight('#5f8dff', 0);
+  scene.add(sun, sun.target, rim, rim.target);
+
+  const ocean = new Ocean(small ? 130 : 200);
+  const title = new Title();
+  const field = new Field(small ? 0.62 : 1, innerWidth < innerHeight);
+  const stage = new Stage({ points: small ? 16000 : 42000 });
+  const level = new Level(), swell = new Swell($('#swell'));
+  scene.add(level.mesh, ocean.mesh, title.mesh, field.group, stage.group);
+  ocean.uniforms.uText.value = title.texture; ocean.uniforms.uCenter.value = END;
+
+  /* Encart : cliquer sur un déchet donne ses chiffres, sans quitter la mer. */
+  const ray = new THREE.Raycaster();
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const info = (o) => INFO.find((i) => i.id === o.spec.item);
+  const cite = (key) => `<span class="ref">${refs([key])}</span>`;
+  const card = {
+    el: $('#card'), lead: $('#lead'), object: null, point: new THREE.Vector3(),
+    open(o) {
+      const i = info(o);
+      $('#card-name').textContent = i.name;
+      $('#card-figure').textContent = i.figure;
+      $('#card-text').innerHTML = i.text + cite(i.source);
+      $('#card-more').innerHTML = i.more ? `<b>${i.more[0]}</b> ${i.more[1]}${cite(i.more[2])}` : '';
+      this.object = o; this.from = scrollY;
+      this.el.hidden = false; this.lead.hidden = false;
+      // À côté de l'objet, du côté où il y a de la place. Sur mobile, le CSS le pose en bas.
+      const p = this.locate(), w = this.el.offsetWidth, h = this.el.offsetHeight, gap = 90;
+      const left = p.x + gap + w < W - 20 ? p.x + gap : p.x - gap - w > 20 ? p.x - gap - w : W - w - 20;
+      this.x = left; this.y = Math.max(64, Math.min(H - h - 20, p.y - h * 0.6));
+      this.el.style.setProperty('--x', `${left}px`); this.el.style.setProperty('--y', `${this.y}px`);
+      this.w = w; this.h = h;
+    },
+    close() {
+      if (!this.object) return;
+      this.object = null; this.el.hidden = true; this.lead.hidden = true;
+    },
+    locate() {
+      const p = this.point.copy(this.object.pos); p.y += this.object.size * 0.2; p.project(camera);
+      return { x: (p.x + 1) * W / 2, y: (1 - p.y) * H / 2, behind: p.z > 1 };
+    },
+    /** Le trait suit l'objet qui flotte ; l'encart se ferme quand on reprend la route. */
+    follow(allowed) {
+      if (!this.object) return;
+      const p = this.locate();
+      if (!allowed || p.behind || Math.abs(scrollY - this.from) > H * 0.35 || p.x < -40 || p.x > W + 40) { this.close(); return; }
+      const tx = p.x < this.x ? this.x : this.x + this.w, ty = Math.max(this.y, Math.min(this.y + this.h, p.y));
+      const dx = tx - p.x, dy = ty - p.y;
+      this.lead.style.transform = `translate(${p.x}px, ${p.y}px) rotate(${Math.atan2(dy, dx)}rad)`;
+      this.lead.style.width = `${Math.hypot(dx, dy)}px`;
+    },
+  };
+  $('#card button').addEventListener('click', () => card.close());
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') card.close(); });
+
+  /* Taille et cadrage */
+  const acts = $$('.act');
+  let away; // distance entre la caméra et le titre
+  let W, H, portrait, tops = [], heights = [];
+  const maxRatio = Math.min(devicePixelRatio, small ? 1.6 : 1.75);
+  let ratio = maxRatio;
+  function measure() {
+    acts.forEach((a, i) => { tops[i] = a.offsetTop; heights[i] = a.offsetHeight; });
+  }
+  function resize() {
+    W = innerWidth; H = innerHeight; portrait = W / H < 1;
+    renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
+    camera.aspect = W / H;
+    title.draw(portrait);
+    away = portrait ? 36 : 33;
+    const viewH = 2 * away * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const tw = Math.min(viewH * camera.aspect * 0.93, (viewH * (portrait ? 0.56 : 0.6)) / title.ratio);
+    title.mesh.scale.set(tw, tw * title.ratio, 1);
+    ocean.uniforms.uRect.value.set(0, 0, tw, tw * title.ratio);
+    swell.resize(Math.min(devicePixelRatio, 2));
+    card.close();
+    measure();
+  }
+
+  /* Défilement : natif, seulement amorti. Indépendant du nombre d'images par seconde. */
+  let y = scrollY;
+  const timeline = (py) => {
+    const i = Math.max(0, tops.findLastIndex((top) => py >= top));
+    return i + clamp01((py - tops[i]) / heights[i]);
+  };
+
+  /* Couleurs du fond, acte par acte */
+  const C = (h) => new THREE.Color(h);
+  const SKY = C('#0b46f0'), HAZE = C('#031545'), BLUE = C('#0033bb'), BELOW = C('#001c80'), ABYSS = C('#000a2e'), WHITE = C('#ffffff');
+  const under = new THREE.Color();
+
+  /* Textes : chacun a son moment. Il émerge d'une ligne, puis s'en va par le haut. */
+  const cues = [
+    ['#tonnes .low', 0.97, 1.74],
+    ...[2.02, 2.24, 2.48, 2.7, 2.95].flatMap((a, i, all) => (i < 4 ? [[`#hundred .step:nth-child(${i + 1})`, a, all[i + 1]]] : [])),
+    ['#dive .step:nth-child(1)', 3.19, 3.4], ['#dive .step:nth-child(2)', 3.4, 3.64], ['#dive .step:nth-child(3)', 3.64, 3.93],
+    ['#year', 4.02, 4.88], ['#decay', 4.075, 4.88], ['#years-note', 4.075, 4.88],
+    ['#pieces .step:nth-child(1)', 5.02, 5.3], ['#pieces .step:nth-child(2)', 5.3, 5.765],
+    ...['#drag', '#inv-name', '#inv-fact', '#inv-list'].map((s) => [s, 5.95, 99]),
+  ].map(([s, from, to]) => {
+    const el = $(s);
+    el.classList.add('cue');
+    for (const part of el.matches('.step, .low') ? el.children : [el]) part.classList.add(part.matches('h2, #year') ? 'rise' : 'fade');
+    return { el, from, to, now: '' };
+  });
+  const play = (t) => cues.forEach((c) => {
+    const now = t < c.from ? 'before' : t < c.to ? 'on' : 'after';
+    if (now !== c.now) c.el.dataset.cue = c.now = now;
+  });
+  const decayEls = $$('#decay li');
+  const status = $('#status');
+  const live = $('#live'), yearEl = $('#year'), tag = $('#tag');
+  const opened = performance.now();
+  const lastYears = Math.max(...DECAY.map((d) => d.years).filter(Number.isFinite));
+  let far = 60, canPick = true;
+  let act = -1, time = 40, prev = performance.now(), hover = null, mouse = null, text = {};
+  const write = (el, key, value) => { if (text[key] !== value) { text[key] = value; el.textContent = value; } };
+
+  function frame(now) {
+    const dt = Math.min((now - prev) / 1000, 0.1); prev = now;
+    govern(dt);
+    time += dt * (still ? 0.3 : 1);
+    const before = y;
+    y += (scrollY - y) * (still ? 1 : 1 - Math.exp(-dt * 7));
+    if (Math.abs(scrollY - y) < 0.3) y = scrollY;
+
+    const next = Math.floor(timeline(scrollY + H * 0.3));
+    if (next !== act) { act = next; document.body.dataset.act = act; }
+
+    const end = tops.at(-1) + heights.at(-1);
+    document.body.classList.toggle('light', timeline(y) > 5.9 && scrollY < end - 40);
+    document.body.classList.toggle('end', scrollY > end + 40); // le menu ne passe pas sur les textes de la fin
+    if (scrollY > end + 40 && y > end + 40) return; // Le pied de page couvre tout : on ne dessine plus rien.
+    const t = timeline(y);
+
+    /* Caméra : hauteur, recul, inclinaison, décentrage de l'objectif */
+    // Un seul mouvement d'un bout à l'autre : on avance, on s'élève, puis on ne fait plus que descendre.
+    const gridH = portrait ? 51 : 26;
+    // D'abord on avance entre les déchets, le titre recule d'autant ; ensuite seulement on s'élève.
+    const sail = range(t, 0.03, 0.74);
+    const sailZ = START + (END - START) * sail;
+    camera.position.set(
+      pathX(sailZ, portrait) * (1 - ease(range(t, 0.72, 1))),
+      track(t, [[0, 2.3], [0.72, 2.3], [1, 24], [1.7, 40], [2.12, gridH], [2.93, gridH], [3.2, -4], [3.62, -52], [9, -52]]),
+      sail < 1 ? sailZ : track(t, [[0.74, END], [1, END + 2], [1.7, END - 8], [2.12, END], [9, END]]),
+    );
+    if (t < 1) camera.position.y += waveHeight(camera.position.x, camera.position.z, time, 1) * 0.35 * (1 - range(t, 0.72, 1));
+    camera.rotation.x = track(t, [[0, 0.075], [0.2, 0.045], [0.72, 0.045], [1, -0.72], [1.7, -1.25], [2.12, -Math.PI / 2], [2.93, -Math.PI / 2], [3.14, 0], [9, 0]]);
+    camera.updateProjectionMatrix();
+    const shift = track(t, [[1.7, 0], [2.12, 1], [2.93, 1], [3.14, 0]]);
+    camera.projectionMatrix.elements[8] = portrait ? 0 : -0.42 * shift;
+    camera.projectionMatrix.elements[9] = portrait ? -0.3 * shift : 0;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld();
+
+    /* Ambiance */
+    const bg = scene.background;
+    const dive = ease(range(t, 2.95, 3.17)), pile = range(t, 5.72, 5.95);
+    under.copy(BELOW).lerp(ABYSS, ease(range(t, 3.2, 3.58)));
+    bg.copy(SKY).lerp(BLUE, range(t, 1.5, 1.9));
+    if (dive === 1) bg.copy(under);
+    if (pile === 1) bg.copy(WHITE);
+    // La surface traverse l'écran à la plongée ; à la fin, les fragments blancs s'entassent.
+    if (t < 4) level.set(dive, 0, under, time, camera.aspect, ratio); else level.set(pile, 1, WHITE, time, camera.aspect, ratio);
+    // La brume de mer est plus sombre que le ciel : l'horizon reste une ligne nette.
+    scene.fog.color.copy(HAZE).lerp(bg, range(t, 1.7, 2.1)).lerp(under, dive);
+    scene.fog.near = track(t, [[2.9, 70], [3.2, 6], [3.6, 5]]);
+    scene.fog.far = track(t, [[2.9, 320], [3.2, 46], [3.6, 30]]);
+    const depthDim = track(t, [[3.1, 1], [3.55, 0.42], [3.95, 0.42], [4.05, 1.15], [5.84, 1.15], [5.98, 1]]);
+    scene.environmentIntensity = 0.75 * depthDim;
+    sun.intensity = 2.8 * depthDim;
+    rim.intensity = 3.4 * track(t, [[3.1, 0], [3.4, 1], [5.8, 1], [5.95, 0]]);
+    sun.target.position.copy(camera.position); rim.target.position.copy(camera.position);
+    sun.position.copy(camera.position).add(t < 3 ? new THREE.Vector3(-6, 12, 7) : new THREE.Vector3(-5, 9, 8));
+    rim.position.copy(camera.position).add(new THREE.Vector3(9, 2, -14));
+
+    /* Mer et déchets */
+    const amp = 1 - ease(range(t, 1.7, 2.1));
+    const u = ocean.uniforms;
+    u.uTime.value = time; u.uAmp.value = amp; u.uSky.value.copy(bg);
+    const grid = range(t, 1.66, 2.12), front = grid > 0 ? grid ** 1.5 * 88 - 4 : -10;
+    u.uFront.value = front; u.uFlatColor.value.copy(bg); u.uHaze.value.copy(scene.fog.color);
+    ocean.mesh.visible = grid < 1;
+    ocean.mesh.position.set(0, 0, t < 2 ? camera.position.z - 40 : END);
+    CONTACT.z.value = camera.position.z - 46;
+    // Le titre coule pendant que la caméra monte.
+    const sunk = ease(range(t, 0.74, 0.94)) * (title.mesh.scale.y + 2);
+    title.mesh.position.set(camera.position.x, 0.1 - sunk, sailZ - away);
+    u.uTextZ.value = sailZ - away;
+    u.uRect.value.x = camera.position.x - title.mesh.scale.x / 2; u.uRect.value.y = 0.1 - sunk;
+    title.mesh.visible = t < 0.95;
+    write(status, 'status', t < 0.04 ? 'Scroll' : t < 0.74 ? (coarse ? 'Tap anything floating' : 'Click anything floating') : '');
+    field.group.visible = t < 3.99;
+    if (field.group.visible && field.objects.length) {
+      far = t < 0.8 ? away : 110;
+      canPick = t < 1.7 || (t > 3.24 && t < 3.56);
+      if (mouse && canPick) {
+        ray.setFromCamera(mouse, camera);
+        const found = field.pick(ray.ray, far);
+        if (found !== hover) {
+          hover = found;
+          if (found) tag.textContent = info(found).name;
+          document.body.style.cursor = found ? 'pointer' : '';
+        }
+        tag.classList.toggle('on', !!found && found !== card.object);
+      } else if (hover) { hover = null; tag.classList.remove('on'); document.body.style.cursor = ''; }
+      const floating = field.update({
+        time, amp, camera, hover: card.object ?? hover,
+        title: { x: title.mesh.position.x, z: title.mesh.position.z, half: title.mesh.scale.x / 2, up: 1 - ease(range(t, 0.86, 0.94)) },
+        grid, front, step: track(t, [[2.2, 0], [2.32, 1], [2.45, 1], [2.55, 2], [2.66, 2], [2.76, 3]]),
+        deep: range(t, 2.95, 3.17), lift: Math.max(0, camera.position.y + 4), top: 2, bottom: -78, fade: ease(range(t, 3.52, 3.66)),
+      });
+      if (floating) { u.uContact.value = field.contact.target.texture; field.contact.render(renderer); }
+    }
+    card.follow(canPick);
+    stage.update(t, time, dt, camera, ratio, still);
+
+    if (y > end - H - 200) swell.draw(time, (y - before) / Math.max(dt, 0.001), dt);
+
+    /* Textes */
+    play(t);
+    write(live, 'live', Math.floor(((now - opened) / 1000) * (TONNES_PER_YEAR * 1000 / 31_556_952)).toLocaleString('en-US'));
+    if (t > 3.8 && t < 5.1) {
+      const past = range(t, 4.08, 4.78) * (lastYears + 60);
+      write(yearEl, 'year', String(START_YEAR + Math.round(past)));
+      stage.decay.forEach((d, i) => {
+        if (d) d.gone.value = Number.isFinite(d.years) ? clamp01((past - d.years) / Math.min(48, d.years * 0.9) + 1) : 0;
+        const gone = past >= DECAY[i].years;
+        decayEls[i].classList.toggle('gone', gone);
+      });
+      decayEls.at(-1).classList.toggle('last', past >= lastYears);
+    }
+    setDepth(range(t, 3.02, 3.17) * (1 - pile));
+    renderer.render(scene, camera);
+  }
+
+  /* Baisse la résolution si l'appareil peine, la remonte s'il respire. */
+  let slow = 0, fast = 0;
+  function govern(dt) {
+    if (dt >= 0.1) return;
+    slow = dt > 1 / 45 ? slow + 1 : Math.max(0, slow - 2);
+    fast = dt < 1 / 56 ? fast + 1 : 0;
+    const next = slow > 40 ? Math.max(0.8, ratio - 0.25) : fast > 600 ? Math.min(maxRatio, ratio + 0.25) : ratio;
+    if (slow > 40) slow = 0;
+    if (fast > 600) fast = -3000;
+    if (next !== ratio) { ratio = next; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); }
+  }
+
+  addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    (mouse ??= new THREE.Vector2()).set((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2);
+    const flip = e.clientX > W - 170;
+    tag.style.transform = `translate(${e.clientX + (flip ? -14 : 14)}px, ${e.clientY + 16}px)${flip ? ' translateX(-100%)' : ''}`;
+  }, { passive: true });
+  document.addEventListener('pointerleave', () => { mouse = null; });
+  addEventListener('click', (e) => {
+    if (e.target.closest('a, button, #card, footer')) return;
+    const at = new THREE.Vector2((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2);
+    ray.setFromCamera(at, camera);
+    const found = canPick ? field.pick(ray.ray, far) ?? (coarse ? field.pick(ray.ray, far, 0.7) : null) : null;
+    if (found && found !== card.object) card.open(found); else card.close();
+  });
+  const goInventory = () => scrollTo({ top: tops[6] + heights[6] * 0.12, behavior: 'instant' });
+  $('a[href="#inventory"]').addEventListener('click', (e) => { e.preventDefault(); goInventory(); });
+
+  /* Inventaire */
+  const buttons = $$('#inv-list button');
+  function select(n) {
+    const i = ITEMS[(n + ITEMS.length) % ITEMS.length];
+    n = ITEMS.indexOf(i);
+    $('#inv-name').textContent = i.name;
+    $('#inv-figure').textContent = i.figure;
+    $('#inv-text').innerHTML = `${i.text}<span class="ref">${refs([i.source])}</span>`;
+    buttons.forEach((b, k) => b.setAttribute('aria-current', k === n));
+    if (small && act === 6) buttons[n].scrollIntoView({ inline: 'center', block: 'nearest' });
+    return stage.show(n);
+  }
+  $('#inv-list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) select(+b.dataset.n); });
+  addEventListener('keydown', (e) => {
+    if (act !== 6 || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    e.preventDefault(); select(stage.item + (e.key === 'ArrowRight' ? 1 : -1));
+  });
+  const drag = $('#drag');
+  drag.addEventListener('pointerdown', (e) => { stage.held = { x: e.clientX, y: e.clientY }; drag.setPointerCapture(e.pointerId); });
+  drag.addEventListener('pointermove', (e) => {
+    if (!stage.held) return;
+    const dx = e.clientX - stage.held.x;
+    stage.spin += dx * 0.009; stage.spinV = dx * 0.25;
+    stage.pitch = Math.max(-0.9, Math.min(0.9, stage.pitch + (e.clientY - stage.held.y) * 0.006));
+    stage.held = { x: e.clientX, y: e.clientY };
+  });
+  for (const ev of ['pointerup', 'pointercancel']) drag.addEventListener(ev, () => { stage.held = null; });
+
+  /* Son */
+  const sound = $('#sound');
+  const setSound = (on) => {
+    const show = (state) => { sound.setAttribute('aria-pressed', state); sound.textContent = state ? 'Sound on' : 'Sound off'; };
+    show(on);
+    toggleSound(on).catch(() => show(false));
+  };
+  sound.addEventListener('click', () => setSound(sound.getAttribute('aria-pressed') !== 'true'));
+
+  /* Démarrage */
+  Promise.all([
+    document.fonts.load("900 200px 'Mona Sans Variable'", 'YOU LEFT THIS HERE').catch(() => {}),
+    field.load((p) => loader.progress(0.05 + p * 0.85)),
+  ]).then(async () => {
+    resize(); stage.fit(camera, portrait);
+    addEventListener('resize', () => { resize(); stage.fit(camera, portrait); });
+    new ResizeObserver(measure).observe(document.body);
+    await renderer.compileAsync(scene, camera);
+    frame(performance.now());
+    // Rien ne tourne derrière la page de chargement : sa fin reste fluide, même sur une machine lente.
+    // Les modèles détaillés arrivent pendant qu'on choisit d'entrer avec ou sans le son.
+    const late = Promise.all([stage.loadLate(), select(0)]);
+    late.catch(() => {});
+    await loader.done((on) => { if (on) setSound(true); });
+    renderer.setAnimationLoop(() => frame(performance.now()));
+    await late;
+    await renderer.compileAsync(scene, camera);
+  }).catch((err) => {
+    console.error(err);
+    if (!root.classList.contains('ready')) loader.fail('The 3D models did not load. Reload the page to try again.');
+  });
+}

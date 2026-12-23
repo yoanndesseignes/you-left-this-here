@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>You left this here</title>
+  <meta name="claude:search" content="You left this here: a scroll-driven 3D data story about plastic in the ocean. Floating debris around a giant white title on an electric blue sea sorts itself into a grid of 100 objects, sinks, dissolves over the years and breaks into particles, ending with an inventory of twelve objects to turn by hand.">
+  <meta name="description" content="A 3D data story about what we throw into the ocean: how much, how long it stays, and what it turns into.">
+  <meta name="theme-color" content="#0033bb">
+  <meta property="og:title" content="You left this here">
+  <meta property="og:description" content="A 3D data story about what we throw into the ocean.">
+  <meta property="og:url" content="https://yoanndesseignes.github.io/you-left-this-here/">
+  <meta property="og:image" content="https://yoanndesseignes.github.io/you-left-this-here/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230033bb'/%3E%3Cpath d='M0 20q8-6 16 0t16 0v12H0z' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body data-act="0">
+  <canvas id="gl" aria-hidden="true"></canvas>
+
+  <div id="loader">
+    <p id="count" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b>0</b>%</p>
+    <div id="tide"><canvas></canvas></div>
+    <p id="loader-text" role="status">Loading your trash</p>
+    <div id="enter" role="group" aria-label="Enter the site" tabindex="-1">
+      <button type="button" data-sound="on">Enter with sound</button>
+      <button type="button" data-sound="off">Enter without sound</button>
+    </div>
+  </div>
+
+  <header>
+    <a class="mark" href="#top">You left this here</a>
+    <nav>
+      <a href="#inventory">Inventory</a>
+      <a href="#sources">Sources</a>
+      <button id="sound" type="button" aria-pressed="false">Sound off</button>
+    </nav>
+  </header>
+
+  <div id="tag" aria-hidden="true"></div>
+  <div id="lead" aria-hidden="true" hidden></div>
+  <aside id="card" role="dialog" aria-labelledby="card-name" hidden>
+    <button type="button" aria-label="Close">Close</button>
+    <h2 id="card-name"></h2>
+    <p id="card-figure"></p>
+    <p id="card-text"></p>
+    <p id="card-more"></p>
+  </aside>
+
+  <main id="top">
+    <section class="act" id="hero" style="--h:610">
+      <div class="pin">
+        <h1>You left this here</h1>
+        <p id="status" role="status"></p>
+      </div>
+    </section>
+
+    <section class="act" id="tonnes" style="--h:420">
+      <div class="pin">
+        <div class="block low">
+          <h2 class="huge">8,000,000 tonnes</h2>
+          <div class="cols">
+            <p>of plastic enter the ocean every year. That is the central estimate; the study behind it gives a range of 4 to 12 million.<a class="ref" data-src="owid geyer"></a></p>
+            <p class="live"><b id="live">0</b> kilograms since you opened this page.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="act" id="hundred" style="--h:560">
+      <div class="pin">
+        <div class="steps side" id="hundred-steps">
+          <div class="step"><h2 class="big">Take all plastic waste, ever</h2><p>6,300 million tonnes by 2015. Shrink it to 100 objects.<a class="ref" data-src="geyer"></a></p></div>
+          <div class="step"><h2 class="big">9 were recycled</h2><p>The part we like to talk about.</p></div>
+          <div class="step"><h2 class="big">12 were burned</h2><p>Gone as objects. Not as smoke and ash.</p></div>
+          <div class="step"><h2 class="big">79 are still here</h2><p>In landfill, or loose in the natural environment.<a class="ref" data-src="geyer"></a></p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="act" id="dive" style="--h:480">
+      <div class="pin">
+        <div class="steps side" id="dive-steps">
+          <div class="step"><h2 class="big">Most of it isn’t floating</h2><p>About 2.3 million tonnes drift at the surface. That is less than four months of what goes in.<a class="ref" data-src="eriksen"></a></p></div>
+          <div class="step"><h2 class="big">The rest goes down</h2><p>Or washes ashore, or breaks apart, or is eaten. Researchers call it the missing plastic.<a class="ref" data-src="owid"></a></p></div>
+          <div class="step"><h2 class="big">36,000 feet</h2><p>A plastic bag was found this deep, in the Mariana Trench.<a class="ref" data-src="undpTrench"></a></p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="act" id="years" style="--h:620">
+      <div class="pin">
+        <h2 class="sr">How long it stays</h2>
+        <p id="year" aria-hidden="true"></p>
+        <ol id="decay"></ol>
+        <p id="years-note">Common estimates, not measurements: NOAA says there is no simple answer.<a class="ref" data-src="noaaDecay nrw noaaGlass noaaMystery"></a></p>
+      </div>
+    </section>
+
+    <section class="act" id="pieces" style="--h:380">
+      <div class="pin">
+        <div class="steps side" id="pieces-steps">
+          <div class="step"><h2 class="big">Gone is the wrong word</h2><p>Plastic doesn’t disappear at sea. It breaks into smaller plastic.</p></div>
+          <div class="step wide"><h2 class="huge">171,000,000,000,000</h2><p>pieces were afloat in 2019. The study’s range runs from 82 to 358 trillion.<a class="ref" data-src="eriksen"></a></p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="act" id="inventory" style="--h:200" aria-label="Inventory of objects">
+      <div class="pin">
+        <div id="drag" aria-hidden="true"></div>
+        <h2 id="inv-name" aria-live="polite"></h2>
+        <div id="inv-fact"><p id="inv-figure"></p><p id="inv-text"></p></div>
+        <ul id="inv-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer id="end">
+    <canvas id="swell" aria-hidden="true"></canvas>
+    <section id="moves">
+      <h2 class="big">Now what</h2>
+      <dl>
+        <div><dt>Buy less of it</dt><dd>One million plastic bottles are bought every minute. Refusing one is small, and you can do it today.<a class="ref" data-src="undp"></a></dd></div>
+        <div><dt>Pick some up</dt><dd>Since 1986, nearly 20 million volunteers have taken more than 405 million pounds of trash off beaches and waterways.<a class="ref" data-src="iccPounds"></a></dd></div>
+        <div><dt>Make producers pay</dt><dd>Extended producer responsibility moves the cost of waste to the companies that sell it. Ask your representatives where they stand.</dd></div>
+        <div><dt>Watch the treaty</dt><dd>The UN set out to write a binding plastics treaty in 2022. Six negotiating sessions later there is still no agreement.<a class="ref" data-src="treaty"></a></dd></div>
+      </dl>
+    </section>
+    <div id="deep">
+      <section id="sources">
+        <h2>Sources</h2>
+        <div id="source-list"></div>
+      </section>
+      <p id="credits">Made by <a href="https://www.instagram.com/yoann.dsgns" target="_blank" rel="noopener">@yoann.dsgns</a> and <a href="https://www.instagram.com/haum_kohli" target="_blank" rel="noopener">@haum_kohli</a></p>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/boot.js"></script>
+</body>
+</html>
