@@ -133,7 +133,7 @@ function start() {
     title.draw(portrait);
     away = 150;
     const viewH = 2 * away * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const tw = Math.min(viewH * camera.aspect * 0.93, (viewH * (portrait ? 0.5 : 0.48)) / title.ratio);
+    const tw = Math.min(viewH * camera.aspect * 0.94, (viewH * (portrait ? 0.54 : 0.545)) / title.ratio);
     title.mesh.scale.set(tw, tw * title.ratio, 1);
     ocean.uniforms.uRect.value.set(0, 0, tw, tw * title.ratio);
     swell.resize(Math.min(devicePixelRatio, 2));
@@ -247,8 +247,8 @@ function start() {
     ocean.mesh.visible = grid < 1;
     ocean.mesh.position.set(0, 0, t < 2 ? camera.position.z - 40 : END);
     CONTACT.z.value = camera.position.z - 46;
-    // Le titre reste dans le ciel, juste au-dessus de l'horizon, puis se couche derrière quand la caméra monte.
-    const skyline = camera.position.y + 4 - ease(range(t, 0.71, 0.82)) * (title.mesh.scale.y + 5);
+    // Le titre reste dans le ciel, posé sur l'horizon, puis se couche derrière quand la caméra monte.
+    const skyline = camera.position.y - 0.5 - ease(range(t, 0.71, 0.82)) * (title.mesh.scale.y + 1);
     // Découpe le long du regard qui rase le bord de la mer, à 390 unités devant la caméra.
     title.horizon.normal.set(0, 390, 0.6 - camera.position.y).normalize();
     title.horizon.constant = -title.horizon.normal.dot(camera.position);
