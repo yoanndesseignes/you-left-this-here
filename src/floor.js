@@ -38,7 +38,8 @@ export class Floor {
       const i = best.c + j;
       if (i >= 0 && i < this.heap.length) this.heap[i] = Math.max(this.heap[i], best.base + s * 0.42 * Math.sqrt(1 - (j / (reach + 1)) ** 2));
     }
-    return { cell, s, x: best.x, y: this.h - best.base - s * 0.24, turn: (Math.random() - 0.5) * 2.4, phase: Math.random() * 6, t: 0 };
+    return { cell, s, x: best.x, y: this.h - best.base - s * 0.24, turn: (Math.random() - 0.5) * (cell === 1 ? 0.5 : 2.4), roll: cell === 1 ? 0.25 : 0.7, // le dessous du sac est plat : couché, il aurait l'air coupé
+       phase: Math.random() * 6, t: 0 };
   }
 
   paint(ctx, o, x, y, turn) {
@@ -70,7 +71,7 @@ export class Floor {
       const y = -o.s + o.t * 170, left = o.y - y;
       if (left <= 0) { this.settle(o); this.paint(ctx, o, o.x, o.y, o.turn); return false; }
       const sway = Math.min(1, left / 160); // il se balance en coulant, puis se pose
-      this.paint(ctx, o, o.x + Math.sin(o.t * 1.5 + o.phase) * 26 * sway, y, o.turn + Math.sin(o.t * 1.1 + o.phase) * 0.7 * sway);
+      this.paint(ctx, o, o.x + Math.sin(o.t * 1.5 + o.phase) * 26 * sway, y, o.turn + Math.sin(o.t * 1.1 + o.phase) * o.roll * sway);
       return true;
     });
   }
