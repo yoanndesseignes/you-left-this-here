@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 const FONT = "900 200px 'Mona Sans Variable', 'Helvetica Neue', Arial, sans-serif";
 
-/** Le titre, debout dans la mer, loin derrière les déchets : chaque ligne est étirée à la même largeur. */
+/** Le titre, dans le ciel, derrière la mer et tous les déchets : chaque ligne est étirée à la même largeur. */
 export class Title {
   constructor() {
     this.canvas = document.createElement('canvas');

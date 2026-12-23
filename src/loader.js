@@ -1,3 +1,4 @@
+import { t } from './i18n.js';
 import { Swell } from './swell.js';
 
 /**
@@ -94,7 +95,7 @@ export const loader = {
 
   fail(message) {
     count.hidden = true;
-    el.querySelector('#loader-text').textContent = message;
+    el.querySelector('#loader-text').textContent = t(message);
     root.classList.add('failed');
   },
 };

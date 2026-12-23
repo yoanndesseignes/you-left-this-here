@@ -12,7 +12,10 @@ Double-clic sur `Lancer le site.command` (Node.js requis), ou :
 | Quoi | Fichier |
 |---|---|
 | Chiffres, sources, objets, quantités, textes des encarts | `src/data.js` |
-| Textes des chapitres | `index.html` |
+| Textes des chapitres (anglais) | `index.html` |
+| Version française | `src/i18n.js` : un texte changé en anglais doit l'être ici aussi |
+| Jauge de profondeur | `src/gauge.js` |
+| Dernière image, le tas au fond | `src/floor.js` |
 | Couleurs, typographie, mise en page | `src/style.css` |
 | Mouvements de caméra, enchaînement des chapitres | `src/main.js` (`track(t, [[moment, valeur], …])`) |
 | Vagues, écume, pétrole, reflets et couleur de l'eau | `src/ocean.js` |

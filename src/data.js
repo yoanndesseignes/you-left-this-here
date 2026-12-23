@@ -1,11 +1,12 @@
 // Tout le contenu chiffré du site est ici. Chaque chiffre pointe vers sa source.
 
-export const TONNES_PER_YEAR = 8_000_000;
+export const TONNES_PER_YEAR = 1_700_000;
 export const START_YEAR = new Date().getFullYear();
 
 /** Une source : [auteur, titre, lien, thème]. Les numéros suivent l'ordre d'apparition sur le site. */
 export const SOURCES = {
   geyer: ['Geyer, Jambeck & Law', 'Science Advances, 2017', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5517107/', 'amount'],
+  owidInput: ['Our World in Data', 'How much plastic waste ends up in the ocean?', 'https://ourworldindata.org/how-much-plastic-waste-ends-up-in-the-ocean', 'amount'],
   owid: ['Our World in Data', 'Where does our plastic accumulate in the ocean?', 'https://ourworldindata.org/where-does-plastic-accumulate', 'amount'],
   eriksen: ['Eriksen et al.', 'PLOS ONE, 2023', 'https://pubmed.ncbi.nlm.nih.gov/36888681/', 'amount'],
   noaaDecay: ['NOAA and Woods Hole Sea Grant', 'Estimates, via World Economic Forum', 'https://www.weforum.org/stories/nature-and-biodiversity/chart-of-the-day-this-is-how-long-everyday-plastic-items-last-in-the-ocean/', 'time'],

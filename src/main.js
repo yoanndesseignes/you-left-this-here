@@ -9,6 +9,9 @@ import { Stage } from './stage.js';
 import { loader } from './loader.js';
 import { Swell } from './swell.js';
 import { Title } from './title.js';
+import { Floor } from './floor.js';
+import { Gauge } from './gauge.js';
+import { number, onLang, scan, t as tr } from './i18n.js';
 import { setDepth, toggleSound } from './sound.js';
 
 const $ = (s) => document.querySelector(s);
@@ -30,12 +33,14 @@ $$('main .ref').forEach(fill);
 const INFO = [...ITEMS, ...EXTRA];
 INFO.forEach((i) => refs([i.source, ...(i.more ? [i.more[2]] : [])]));
 $$('footer .ref').forEach(fill);
-$('#source-list').innerHTML = Object.entries(THEMES).map(([theme, name]) => `<section><h3>${name}</h3><ol>${
+$('#source-list').innerHTML = Object.entries(THEMES).map(([theme, name]) => `<details><summary><h3>${name}</h3><span>${order.filter((k) => SOURCES[k][3] === theme).length} sources</span></summary><ol>${
   order.map((k, i) => [SOURCES[k], i + 1]).filter(([s]) => s[3] === theme)
     .map(([[who, what, url], n]) => `<li value="${n}"><a href="${url}" target="_blank" rel="noopener"><i>${n}</i><b>${who}</b><span>${what}</span></a></li>`).join('')
-}</ol></section>`).join('');
+}</ol></details>`).join('');
 $('#decay').innerHTML = DECAY.map((d) => `<li>${d.name}<span>${Number.isFinite(d.years) ? `${d.years} years` : 'Never'}</span></li>`).join('');
 $('#inv-list').innerHTML = ITEMS.map((i, n) => `<li><button type="button" data-n="${n}">${i.name}</button></li>`).join('');
+
+scan();
 
 /* ---------- Rendu ---------- */
 
@@ -48,15 +53,15 @@ try {
 }
 if (renderer) start();
 else {
-  $('#inv-name').textContent = 'Inventory';
+  $('#inv-name').textContent = tr('Inventory');
   $('#inv-figure').remove();
-  $('#inv-text').innerHTML = ITEMS.map((i) => `<b>${i.name}, ${i.figure}.</b> ${i.text}`).join('<br><br>');
+  $('#inv-text').innerHTML = ITEMS.map((i) => `<b>${tr(i.name)}, ${tr(i.figure)}.</b> ${tr(i.text)}`).join('<br><br>');
 }
 
 function start() {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 420);
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 460);
   scene.environment = skyLight(renderer);
   scene.background = new THREE.Color();
   scene.fog = new THREE.Fog(0, 40, 190);
@@ -68,7 +73,7 @@ function start() {
   const title = new Title();
   const field = new Field(small ? 0.62 : 1, innerWidth < innerHeight);
   const stage = new Stage({ points: small ? 16000 : 42000 });
-  const level = new Level(), swell = new Swell($('#swell'));
+  const level = new Level(), swell = new Swell($('#swell')), floor = new Floor($('#floor canvas'));
   scene.add(level.mesh, ocean.mesh, title.mesh, field.group, stage.group);
   ocean.uniforms.uText.value = title.texture; ocean.uniforms.uCenter.value = END;
 
@@ -81,10 +86,10 @@ function start() {
     el: $('#card'), lead: $('#lead'), object: null, point: new THREE.Vector3(),
     open(o) {
       const i = info(o);
-      $('#card-name').textContent = i.name;
-      $('#card-figure').textContent = i.figure;
-      $('#card-text').innerHTML = i.text + cite(i.source);
-      $('#card-more').innerHTML = i.more ? `<b>${i.more[0]}</b> ${i.more[1]}${cite(i.more[2])}` : '';
+      $('#card-name').textContent = tr(i.name);
+      $('#card-figure').textContent = tr(i.figure);
+      $('#card-text').innerHTML = tr(i.text) + cite(i.source);
+      $('#card-more').innerHTML = i.more ? `<b>${tr(i.more[0])}</b> ${tr(i.more[1])}${cite(i.more[2])}` : '';
       this.object = o; this.from = scrollY;
       this.el.hidden = false; this.lead.hidden = false;
       // À côté de l'objet, du côté où il y a de la place. Sur mobile, le CSS le pose en bas.
@@ -122,20 +127,27 @@ function start() {
   let W, H, portrait, tops = [], heights = [];
   const maxRatio = Math.min(devicePixelRatio, small ? 1.6 : 1.75);
   let ratio = maxRatio;
+  const into = (i, p) => () => tops[i] + heights[i] * p;
+  const reach = (s) => () => Math.min($(s).getBoundingClientRect().top + scrollY, document.documentElement.scrollHeight - innerHeight);
+  const gauge = new Gauge($('#gauge'), [
+    ['Surface', () => 0], ['Every year', into(1, 0.2)], ['100 objects', into(2, 0.13)], ['The dive', into(3, 0.24)], ['Time', into(4, 0.1)],
+    ['Pieces', into(5, 0.06)], ['Inventory', into(6, 0.12)], ['What you can do', reach('#moves')], ['Sources', reach('#sources')], ['The bottom', reach('#floor')],
+  ]);
   function measure() {
     acts.forEach((a, i) => { tops[i] = a.offsetTop; heights[i] = a.offsetHeight; });
+    gauge.measure();
   }
   function resize() {
     W = innerWidth; H = innerHeight; portrait = W / H < 1;
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
     camera.aspect = W / H;
     title.draw(portrait);
-    away = 105;
+    away = 400;
     const viewH = 2 * away * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const tw = Math.min(viewH * camera.aspect * 0.94, (viewH * (portrait ? 0.54 : 0.545)) / title.ratio);
     title.mesh.scale.set(tw, tw * title.ratio, 1);
     ocean.uniforms.uRect.value.set(0, 0, tw, tw * title.ratio);
-    swell.resize(Math.min(devicePixelRatio, 2));
+    swell.resize(Math.min(devicePixelRatio, 2)); floor.resize(Math.min(devicePixelRatio, 2));
     card.close();
     measure();
   }
@@ -173,7 +185,8 @@ function start() {
   const decayEls = $$('#decay li');
   const status = $('#status');
   const live = $('#live'), yearEl = $('#year'), tag = $('#tag');
-  const opened = performance.now();
+  const opened = performance.now(), total = $('#total');
+  const kg = (now) => ((now - opened) / 1000) * (TONNES_PER_YEAR * 1000 / 31_556_952); // parti en mer depuis l'ouverture
   const lastYears = Math.max(...DECAY.map((d) => d.years).filter(Number.isFinite));
   let far = 60, canPick = true;
   let act = -1, time = 40, prev = performance.now(), hover = null, mouse = null, text = {};
@@ -193,6 +206,10 @@ function start() {
     const end = tops.at(-1) + heights.at(-1);
     document.body.classList.toggle('light', timeline(y) > 5.9 && scrollY < end - 40);
     document.body.classList.toggle('end', scrollY > end + 40); // le menu ne passe pas sur les textes de la fin
+    const last = floor.canvas.parentElement.getBoundingClientRect();
+    if (last.top < H && last.bottom > 0) { floor.draw(kg(now), dt, still); write(total, 'total', number(Math.floor(kg(now)))); }
+    const at = timeline(y), under0 = y > end - H * 0.45; // le pied de page a recouvert la jauge
+    gauge.set(y, under0 ? 10900 * range(y, end, gauge.max) : at > 5.8 ? null : track(at, [[2.95, 0], [3.64, 10900]]), at > 5.9 && !under0);
     if (scrollY > end + 40 && y > end + 40) return; // Le pied de page couvre tout : on ne dessine plus rien.
     const t = timeline(y);
 
@@ -246,13 +263,13 @@ function start() {
     ocean.mesh.visible = grid < 1;
     ocean.mesh.position.set(0, 0, t < 2 ? camera.position.z - 40 : END);
     CONTACT.z.value = camera.position.z - 46;
-    // Le titre est debout dans la mer, au loin : les vagues lui passent devant les pieds. Il coule quand la caméra monte.
-    const skyline = -0.9 - ease(range(t, 0.71, 0.82)) * (title.mesh.scale.y + 2);
+    // Le titre est dans le ciel, juste derrière le bord de la mer (390 unités) : l'horizon en cache le pied. Il se couche quand la caméra monte.
+    const skyline = -title.mesh.scale.y * 0.025 - ease(range(t, 0.71, 0.82)) * (title.mesh.scale.y + 2);
     title.mesh.position.set(camera.position.x, skyline, sailZ - away);
     u.uTextZ.value = sailZ - away;
     u.uRect.value.x = camera.position.x - title.mesh.scale.x / 2; u.uRect.value.y = skyline;
     title.mesh.visible = t < 0.82;
-    write(status, 'status', t < 0.04 ? 'Scroll' : t < 0.74 ? (coarse ? 'Tap something that floats' : 'Click on something that floats') : '');
+    write(status, 'status', t < 0.04 ? tr('Scroll') : t < 0.74 ? tr(coarse ? 'Tap something that floats' : 'Click on something that floats') : '');
     field.group.visible = t < 3.99;
     if (field.group.visible && field.objects.length) {
       far = t < 0.8 ? 60 : 110;
@@ -262,7 +279,7 @@ function start() {
         const found = field.pick(ray.ray, far);
         if (found !== hover) {
           hover = found;
-          if (found) tag.textContent = info(found).name;
+          if (found) tag.textContent = tr(info(found).name);
           document.body.style.cursor = found ? 'pointer' : '';
         }
         tag.classList.toggle('on', !!found && found !== card.object);
@@ -281,7 +298,7 @@ function start() {
 
     /* Textes */
     play(t);
-    write(live, 'live', Math.floor(((now - opened) / 1000) * (TONNES_PER_YEAR * 1000 / 31_556_952)).toLocaleString('en-US'));
+    write(live, 'live', number(Math.floor(kg(now))));
     if (t > 3.8 && t < 5.1) {
       const past = range(t, 4.08, 4.78) * (lastYears + 60);
       write(yearEl, 'year', String(START_YEAR + Math.round(past)));
@@ -327,12 +344,16 @@ function start() {
 
   /* Inventaire */
   const buttons = $$('#inv-list button');
+  let chosen = 0;
+  function describe() {
+    const i = ITEMS[chosen];
+    $('#inv-name').textContent = tr(i.name);
+    $('#inv-figure').textContent = tr(i.figure);
+    $('#inv-text').innerHTML = `${tr(i.text)}<span class="ref">${refs([i.source])}</span>`;
+  }
   function select(n) {
-    const i = ITEMS[(n + ITEMS.length) % ITEMS.length];
-    n = ITEMS.indexOf(i);
-    $('#inv-name').textContent = i.name;
-    $('#inv-figure').textContent = i.figure;
-    $('#inv-text').innerHTML = `${i.text}<span class="ref">${refs([i.source])}</span>`;
+    n = chosen = (n + ITEMS.length) % ITEMS.length;
+    describe();
     buttons.forEach((b, k) => b.setAttribute('aria-current', k === n));
     if (small && act === 6) buttons[n].scrollIntoView({ inline: 'center', block: 'nearest' });
     return stage.show(n);
@@ -356,11 +377,29 @@ function start() {
   /* Son */
   const sound = $('#sound');
   const setSound = (on) => {
-    const show = (state) => { sound.setAttribute('aria-pressed', state); sound.textContent = state ? 'Sound on' : 'Sound off'; };
+    const show = (state) => { sound.setAttribute('aria-pressed', state); sound.textContent = tr(state ? 'Sound on' : 'Sound off'); };
     show(on);
     toggleSound(on).catch(() => show(false));
   };
   sound.addEventListener('click', () => setSound(sound.getAttribute('aria-pressed') !== 'true'));
+
+  /* Partir : partager, ou remonter */
+  const share = $('#share');
+  let copied = 0;
+  share.addEventListener('click', async () => {
+    const text = tr('{kg} kg of plastic went into the sea while I was on this site.').replace('{kg}', number(Math.floor(kg(performance.now()))));
+    const url = $('meta[property="og:url"]').content;
+    if (coarse && navigator.share) { navigator.share({ title: document.title, text, url }).catch(() => {}); return; }
+    try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { prompt('', `${text} ${url}`); return; }
+    share.textContent = tr('Copied, now paste it somewhere');
+    clearTimeout(copied); copied = setTimeout(() => { share.textContent = tr('Share this'); }, 2600);
+  });
+  $('#leave a').addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: 'instant' }); });
+
+  onLang(() => {
+    card.close(); describe(); share.textContent = tr('Share this');
+    sound.textContent = tr(sound.getAttribute('aria-pressed') === 'true' ? 'Sound on' : 'Sound off');
+  });
 
   /* Démarrage */
   Promise.all([

@@ -21,6 +21,7 @@
     <p id="count" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b>0</b>%</p>
     <div id="tide"><canvas></canvas></div>
     <p id="loader-text" role="status">Loading your trash</p>
+    <button class="lang" type="button">FR</button>
     <div id="enter" role="group" aria-label="Enter the site" tabindex="-1">
       <button type="button" data-sound="on">Enter with sound</button>
       <button type="button" data-sound="off">Enter without sound</button>
@@ -33,9 +34,11 @@
       <a href="#inventory">Inventory</a>
       <a href="#sources">Sources</a>
       <button id="sound" type="button" aria-pressed="false">Sound off</button>
+      <button class="lang" type="button">FR</button>
     </nav>
   </header>
 
+  <nav id="gauge" aria-label="Chapters"></nav>
   <div id="tag" aria-hidden="true"></div>
   <div id="lead" aria-hidden="true" hidden></div>
   <aside id="card" role="dialog" aria-labelledby="card-name" hidden>
@@ -57,9 +60,9 @@
     <section class="act" id="tonnes" style="--h:420">
       <div class="pin">
         <div class="block low">
-          <h2 class="huge">8,000,000 tonnes</h2>
+          <h2 class="huge">1,700,000 tonnes</h2>
           <div class="cols">
-            <p>of plastic end up in the sea every year. Nobody can weigh it, so that’s an estimate. The researchers behind it say somewhere between 4 and 12 million.<a class="ref" data-src="owid geyer"></a></p>
+            <p>of plastic end up in the sea every year. Nobody can weigh it, so that’s an estimate. You’ll often read 8 million: that was an earlier one, from 2015.<a class="ref" data-src="owidInput"></a></p>
             <p class="live"><b id="live">0</b> kg have gone in since you opened this page.</p>
           </div>
         </div>
@@ -80,7 +83,7 @@
     <section class="act" id="dive" style="--h:480">
       <div class="pin">
         <div class="steps side" id="dive-steps">
-          <div class="step"><h2 class="big">You only see a bit of it</h2><p>About 2.3 million tonnes of plastic float at the surface. We throw that much in every four months, or a little less.<a class="ref" data-src="eriksen"></a></p></div>
+          <div class="step"><h2 class="big">You only see a bit of it</h2><p>About 2.3 million tonnes of plastic float at the surface. That’s less than a year and a half of what goes in, and we’ve been at it since the 1950s.<a class="ref" data-src="eriksen owidInput"></a></p></div>
           <div class="step"><h2 class="big">So where’s the rest?</h2><p>A lot of it sinks. Some washes up on beaches, falls apart or gets eaten. Scientists still can’t account for all of it, so they call it the missing plastic.<a class="ref" data-src="owid"></a></p></div>
           <div class="step"><h2 class="big">Nearly 11&nbsp;km down</h2><p>There’s a plastic bag in the Mariana Trench, the deepest place in the ocean.<a class="ref" data-src="undpTrench"></a></p></div>
         </div>
@@ -131,7 +134,16 @@
         <h2>Sources</h2>
         <div id="source-list"></div>
       </section>
-      <p id="credits">Made by <a href="https://www.instagram.com/yoann.dsgns" target="_blank" rel="noopener">@yoann.dsgns</a> and <a href="https://www.instagram.com/haum_kohli" target="_blank" rel="noopener">@haum_kohli</a></p>
+      <section id="floor">
+        <canvas aria-hidden="true"></canvas>
+        <h2 class="huge"><span id="total">0</span> kg</h2>
+        <p>of plastic went into the sea while you were here. Everything you see landing down there is another 50 kg.</p>
+        <div id="leave">
+          <button type="button" id="share" aria-live="polite">Share this</button>
+          <a href="#top">Back to the surface</a>
+        </div>
+        <p id="credits">Made by <a href="https://www.instagram.com/yoann.dsgns" target="_blank" rel="noopener">@yoann.dsgns</a> and <a href="https://www.instagram.com/haum_kohli" target="_blank" rel="noopener">@haum_kohli</a></p>
+      </section>
     </div>
   </footer>
 
