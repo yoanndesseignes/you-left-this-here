@@ -15,7 +15,7 @@ Double-clic sur `Lancer le site.command` (Node.js requis), ou :
 | Textes des chapitres (anglais) | `index.html` |
 | Version française | `src/i18n.js` : un texte changé en anglais doit l'être ici aussi |
 | Gestes de « Et maintenant ? », dans les deux langues | `src/actions.js` |
-| Jauge de profondeur | `src/gauge.js` |
+| Repère de chapitres, à droite | `src/gauge.js` |
 | Dernière image, le tas au fond | `src/floor.js`, vignettes dans `public/debris.webp` |
 | Sons : volumes au fil de la page, déclenchements | `src/sound.js` |
 | Fabrication des sons (sauf les vagues) | `scripts/make-sounds.py` |

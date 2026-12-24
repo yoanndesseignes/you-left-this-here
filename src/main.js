@@ -286,7 +286,7 @@ function start() {
     const last = floor.canvas.parentElement.getBoundingClientRect();
     if (last.top < H && last.bottom > 0) { floor.draw(kg(now), dt, still); write(total, 'total', number(Math.floor(kg(now)))); }
     const at = timeline(y), under0 = y > end - H * 0.45; // le pied de page a recouvert la jauge
-    gauge.set(y, under0 ? 10900 * range(y, end, gauge.max) : at > 5.8 ? null : track(at, [[2.95, 0], [3.64, 10900]]), at > 5.9 && !under0);
+    gauge.set(y, at > 5.9 && !under0);
     mix(at, (y - before) / Math.max(dt, 0.001), dt, under0 ? range(y, end, gauge.max) : null);
     if (scrollY > end + 40 && y > end + 40) return; // Le pied de page couvre tout : on ne dessine plus rien.
     const t = timeline(y);
