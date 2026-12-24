@@ -4,103 +4,177 @@
  * Un texte modifié en anglais doit être modifié ici aussi, sinon il reste en anglais.
  */
 const FR = {
-  // Chargement et menu
-  'Loading your trash': 'On charge vos déchets',
-  'Loading': 'Chargement', 'Enter the site': 'Entrer sur le site',
-  'Enter with sound': 'Entrer avec le son', 'Enter without sound': 'Entrer sans le son',
-  'Inventory': 'Inventaire', 'Sources': 'Sources', 'Sound on': 'Son activé', 'Sound off': 'Son coupé', 'Close': 'Fermer',
-  'Scroll': 'Faites défiler', 'Click on something that floats': 'Cliquez sur un objet qui flotte', 'Tap something that floats': 'Touchez un objet qui flotte',
-  'The page didn’t load. Reload it to try again.': 'La page ne s’est pas chargée. Rechargez-la pour réessayer.',
-  'The 3D models didn’t load. Reload the page to try again.': 'Les modèles 3D ne se sont pas chargés. Rechargez la page pour réessayer.',
-
-  // Tonnes
+  'That’s how much plastic ends up in the ocean every year, or 54 kg every second.':
+    'C’est la quantité de plastique qui finit dans l’océan chaque année, soit 54 kg par seconde.',
+  'kg since you got here': 'kg depuis que vous êtes là',
+  'Picture 100 pieces of plastic': 'Imaginez 100 objets en plastique',
+  'They stand for everything the world threw away between 1950 and 2015. Scroll to see what happened to them.':
+    'Ils représentent tout le plastique jeté dans le monde entre 1950 et 2015. Voyons ce qu’ils sont devenus.',
+  '9 were recycled': '9 ont été recyclés',
+  'That’s all we managed to turn into something else.':
+    'C’est tout ce qu’on a réussi à transformer en autre chose.',
+  '12 were burned': '12 ont été brûlés',
+  'They went to the incinerator with the rest of the rubbish.':
+    'Ils sont partis à l’incinérateur avec le reste des poubelles.',
+  '79 are still here': '79 sont toujours là',
+  'They’re sitting in landfills, or lying loose in nature.':
+    'Ils sont enfouis dans des décharges, ou abandonnés dans la nature.',
+  'This is just what floats': 'On n’en voit qu’un bout',
+  'About 2.3 million tonnes of plastic drift on the surface. It takes us sixteen months to add that much again.':
+    'Environ 2,3 millions de tonnes de plastique flottent à la surface. Il nous faut seize mois pour en ajouter autant.',
+  'Where did the rest go?': 'Où est passé le reste ?',
+  'Some of it sinks. Some washes back onto beaches, and some ends up inside animals. Nobody knows yet where the rest is.':
+    'Une partie coule. Une autre revient sur les plages, ou finit dans le ventre des animaux. Le reste, personne ne sait encore où il est.',
+  '11 km down': 'À 11 km de fond',
+  'This is the Mariana Trench, the deepest place in the ocean. Researchers found a plastic bag here.':
+    'C’est la fosse des Mariannes, l’endroit le plus profond de l’océan. Des chercheurs y ont trouvé un sac plastique.',
+  'If these objects fell into the sea today, this is roughly how long they’d take to break down.':
+    'Si ces objets tombaient à la mer aujourd’hui, voilà à peu près le temps qu’ils mettraient à se décomposer.',
+  'Plastic crumbles': 'Le plastique s’émiette',
+  'Sun and waves break it into smaller and smaller pieces, until nobody can pick them up.':
+    'Le soleil et les vagues le cassent en morceaux de plus en plus petits, jusqu’à ce que plus personne ne puisse les ramasser.',
+  'That’s how many pieces of plastic were floating on the ocean in 2019. It comes to more than 20,000 for every person on Earth.':
+    'C’est le nombre de morceaux de plastique qui flottaient sur l’océan en 2019. Il y en a plus de 20 000 par habitant de la planète.',
+  'What now?': 'Et maintenant ?',
+  'Refill your bottle': 'Remplir sa gourde',
+  'A million plastic bottles are sold every minute. Each time you refill your own, that’s one less.':
+    'Il se vend un million de bouteilles en plastique par minute. Chaque fois que vous remplissez votre gourde, c’en est une de moins.',
+  'Pick up what you find': 'Ramasser ce qui traîne',
+  'Bring a bag next time you go to the beach. Since 1986, nearly 20 million volunteers have cleared 184,000 tonnes of rubbish from beaches and waterways.':
+    'La prochaine fois que vous allez à la plage, emportez un sac. Depuis 1986, près de 20 millions de bénévoles ont retiré 184 000 tonnes de déchets des plages et des rivières.',
+  'Make brands pay': 'Faire payer les marques',
+  'In some countries, brands already have to pay for the waste their packaging creates. Ask the people you vote for where they stand.':
+    'En France et ailleurs, les marques paient déjà pour les déchets de leurs emballages. Demandez à vos élus s’ils veulent aller plus loin.',
+  'Follow the treaty': 'Suivre le traité',
+  'In 2022, the countries of the UN agreed to write a treaty against plastic pollution. They’re still negotiating it.':
+    'En 2022, les pays de l’ONU ont décidé d’écrire un traité contre la pollution plastique. Ils le négocient toujours.',
+  'of plastic ended up in the ocean while you were here. Each object falling now is another 50 kg.':
+    'de plastique sont arrivés dans l’océan pendant votre visite. Chaque objet qui tombe, c’est 50 kg de plus.',
+  'Nobody can weigh what’s in the ocean, so most of these figures are estimates. You may have read 8 million tonnes a year: that was a 2015 figure, and newer studies put it lower.':
+    'Personne ne peut peser ce qu’il y a dans l’océan : la plupart de ces chiffres sont des estimations. Vous avez peut-être lu 8 millions de tonnes par an. C’était un calcul de 2015, et les études plus récentes donnent moins.',
+  'For the floating pieces, researchers give a range of 82 to 358 trillion.':
+    'Pour les morceaux qui flottent, les chercheurs donnent une fourchette de 82 000 à 358 000 milliards.',
+  '26.97 million': '26,97 millions',
+  'plastic bottles picked up on beaches by volunteers since 1986. It was the item they found most in 2025.':
+    'de bouteilles en plastique ramassées sur les plages par des bénévoles depuis 1986. En 2025, c’est l’objet qu’ils ont le plus trouvé.',
+  '450 years': '450 ans',
+  'for a plastic bottle to break down at sea.':
+    'pour qu’une bouteille en plastique se décompose en mer.',
+  'Up to 5 trillion': 'Jusqu’à 5 000 milliards',
+  'plastic bags are used around the world every year.':
+    'de sacs plastiques sont utilisés chaque année dans le monde.',
+  '20 years': '20 ans',
+  'for a plastic bag to break down at sea.': 'pour qu’un sac plastique se décompose en mer.',
+  'At least 46%': 'Au moins 46 %',
+  'of the weight of the Great Pacific Garbage Patch is fishing nets.':
+    'du poids du vortex de déchets du Pacifique nord, ce sont des filets de pêche.',
+  '600 years': '600 ans',
+  'for fishing line, a close cousin of the net, to break down at sea.':
+    'pour que du fil de pêche, proche cousin du filet, se décompose en mer.',
+  '977,000': '977 000',
+  'shoes washed up on the Cocos (Keeling) Islands, a remote group in the Indian Ocean.':
+    'chaussures échouées sur les îles Cocos, un archipel perdu dans l’océan Indien.',
+  '414 million': '414 millions',
+  'pieces of rubbish in all on those same beaches.': 'de déchets en tout sur ces mêmes plages.',
+  '540': '540',
+  'lighters picked up in a single cleanup on Midway Atoll, in the middle of the Pacific.':
+    'briquets ramassés en un seul nettoyage sur l’atoll de Midway, en plein Pacifique.',
+  'Nearly 3 million': 'Près de 3 millions',
+  'seabirds nest there.': 'd’oiseaux de mer y font leur nid.',
+  '7.28 million': '7,28 millions',
+  'plastic cups and plates picked up along the shore by volunteers between 1986 and 2021.':
+    'de gobelets et d’assiettes en plastique ramassés sur les rivages par des bénévoles, entre 1986 et 2021.',
+  '50 years': '50 ans',
+  'for a foam cup to break down at sea.':
+    'pour qu’un gobelet en polystyrène se décompose en mer.',
+  '200 years': '200 ans',
+  'for an aluminium can to break down at sea.':
+    'pour qu’une canette en aluminium se décompose en mer.',
+  'Never': 'Jamais',
+  'Glass doesn’t break down. A bottle that sinks today will stay on the seabed.':
+    'Le verre ne se décompose pas. Une bouteille qui coule aujourd’hui restera au fond.',
+  'Up to 2 million': 'Jusqu’à 2 millions',
+  'tyres were dropped off Florida in the 1970s to build an artificial reef. Storms scattered them, and divers are still bringing them up.':
+    'de pneus ont été coulés au large de la Floride dans les années 1970, pour créer un récif artificiel. Les tempêtes les ont dispersés, et des plongeurs les remontent encore.',
+  '28%': '28 %',
+  'of the microplastics released straight into the ocean come from tyre wear.':
+    'des microplastiques rejetés directement dans l’océan viennent de l’usure des pneus.',
+  '27,000': '27 000',
+  'barrel-shaped objects spotted by sonar on the seabed between Los Angeles and Catalina Island.':
+    'objets en forme de baril repérés au sonar sur le fond marin, entre Los Angeles et l’île de Santa Catalina.',
+  '1,478': '1 478',
+  'containers lost at sea in 2025.': 'conteneurs perdus en mer en 2025.',
+  '576': '576',
+  'the year before.': 'l’année précédente.',
+  '28,800': '28 800',
+  'bath toys fell off a single cargo ship in January 1992. They still wash up today, and they helped oceanographers follow the currents.':
+    'jouets de bain sont tombés d’un seul cargo en janvier 1992. On en retrouve encore, et ils ont aidé les océanographes à suivre les courants.',
+  '36%': '36 %',
+  'of all plastic, textiles aside, is polyethylene. It’s the most common plastic in the world, and most jerrycans are made of it.':
+    'du plastique, hors textiles, est du polyéthylène. C’est le plus répandu au monde, et la plupart des bidons en sont faits.',
+  '50 tons': '45 tonnes',
+  'of rubbish, car batteries included, pulled out of San Diego Bay since 2008. Divers also raised 75 sunken boats.':
+    'de déchets sortis de la baie de San Diego depuis 2008, dont des batteries de voiture. Il a aussi fallu remonter 75 bateaux coulés.',
+  'Loading your trash': 'Chargement de vos déchets',
+  'Loading': 'Chargement',
+  'Enter the site': 'Entrer sur le site',
+  'Enter with sound': 'Entrer avec le son',
+  'Enter without sound': 'Entrer sans le son',
+  'Inventory': 'Inventaire',
+  'Sources': 'Sources',
+  'Sound on': 'Son activé',
+  'Sound off': 'Son coupé',
+  'Close': 'Fermer',
+  'Scroll': 'Faites défiler',
+  'Click on any object': 'Cliquez sur un objet',
+  'Tap any object': 'Touchez un objet',
+  'The page didn’t load. Reload it to try again.':
+    'La page ne s’est pas chargée. Rechargez-la pour réessayer.',
+  'The 3D models didn’t load. Reload the page to try again.':
+    'Les modèles 3D ne se sont pas chargés. Rechargez la page pour réessayer.',
   '1,700,000 tonnes': '1 700 000 tonnes',
-  'of plastic end up in the sea every year. Nobody can weigh it, so that’s an estimate. You’ll often read 8 million: that was an earlier one, from 2015.':
-    'de plastique finissent en mer chaque année. Personne ne peut les peser, c’est donc une estimation. On lit souvent 8 millions : c’en était une plus ancienne, de 2015.',
-  'kg have gone in since you opened this page.': 'kg de plus depuis que vous avez ouvert cette page.',
-
-  // Les 100 objets
-  'All our plastic waste in 100 objects': 'Tous nos déchets plastiques en 100 objets',
-  'By 2015 we’d thrown away 6.3 billion tonnes of plastic. If you squeezed it all into 100 objects, this is where they’d be now.':
-    'En 2015, on avait déjà jeté 6,3 milliards de tonnes de plastique. Si tout tenait dans 100 objets, voilà où ils en seraient.',
-  '9 got recycled': '9 ont été recyclés', 'That’s all the rinsing and sorting we’ve done since 1950.': 'C’est tout ce qu’a donné le tri depuis 1950.',
-  '12 got burned': '12 ont été brûlés', 'They went into an incinerator and came out as smoke and ash.': 'Ils sont passés à l’incinérateur. Il en est sorti de la fumée et des cendres.',
-  '79 are still around': '79 sont encore là', 'They’re buried in a landfill or lying around outside somewhere.': 'Enfouis dans une décharge, ou quelque part dehors.',
-
-  // La plongée
-  'You only see a bit of it': 'On n’en voit qu’une petite partie',
-  'About 2.3 million tonnes of plastic float at the surface. That’s less than a year and a half of what goes in, and we’ve been at it since the 1950s.':
-    'Environ 2,3 millions de tonnes de plastique flottent en surface. C’est moins d’un an et demi de ce qu’on y jette, et ça dure depuis les années 1950.',
-  'So where’s the rest?': 'Alors, où est le reste ?',
-  'A lot of it sinks. Some washes up on beaches, falls apart or gets eaten. Scientists still can’t account for all of it, so they call it the missing plastic.':
-    'Une bonne partie coule. Le reste s’échoue sur les plages, s’effrite ou se fait manger. Les chercheurs n’arrivent toujours pas à tout retrouver : ils parlent du plastique manquant.',
-  'Nearly 11 km down': 'À presque 11 km de fond',
-  'There’s a plastic bag in the Mariana Trench, the deepest place in the ocean.': 'Il y a un sac plastique dans la fosse des Mariannes, l’endroit le plus profond de l’océan.',
-
-  // Les années
-  'How long it stays': 'Combien de temps ça reste',
-  'Plastic bag': 'Sac plastique', 'Foam cup': 'Gobelet en mousse', 'Drink can': 'Canette', 'Plastic bottle': 'Bouteille plastique', 'Fishing line': 'Fil de pêche', 'Glass bottle': 'Bouteille en verre',
-  '20 years': '20 ans', '50 years': '50 ans', '200 years': '200 ans', '450 years': '450 ans', '600 years': '600 ans', 'Never': 'Jamais',
-  'These are the usual estimates. Nobody has waited 450 years to check.': 'Ce sont les estimations habituelles. Personne n’a attendu 450 ans pour vérifier.',
-
-  // Les morceaux
-  'It never really goes away': 'Ça ne disparaît jamais vraiment',
-  'Out at sea, plastic breaks into smaller and smaller bits. They’re still plastic, and much harder to pick up.': 'En mer, le plastique se casse en morceaux de plus en plus petits. C’est toujours du plastique, en bien plus dur à ramasser.',
   '171,000,000,000,000': '171 000 000 000 000',
-  'pieces of plastic were floating around in 2019. That’s the best guess. The real number is somewhere between 82 and 358 trillion.':
-    'morceaux de plastique flottaient en 2019. C’est la meilleure estimation : le vrai chiffre est quelque part entre 82 000 et 358 000 milliards.',
-
-  // Inventaire
+  'How long it stays': 'Combien de temps ça reste',
+  'Plastic bag': 'Sac plastique',
+  'Foam cup': 'Gobelet',
+  'Drink can': 'Canette',
+  'Plastic bottle': 'Bouteille',
+  'Fishing line': 'Fil de pêche',
+  'Glass bottle': 'Bouteille en verre',
   'Inventory of objects': 'Inventaire des objets',
-  'Bottle': 'Bouteille', '26.97 million': '26,97 millions',
-  'That’s how many volunteers have picked up on beaches since 1986. In the 2025 count, bottles even beat cigarette butts to first place.': 'C’est ce que des bénévoles ont ramassé sur les plages depuis 1986. Au comptage de 2025, la bouteille est même passée devant le mégot.',
-  'How long a plastic bottle is thought to last at sea.': 'C’est le temps que tiendrait une bouteille en plastique en mer.',
-  'Bag': 'Sac', '5 trillion': '5 000 milliards',
-  'We may use this many plastic bags a year. It’s the UN’s highest estimate.': 'C’est ce qu’on utiliserait de sacs plastiques en un an, selon l’estimation la plus haute de l’ONU.',
-  'How long a plastic bag is thought to last at sea.': 'C’est le temps que tiendrait un sac plastique en mer.',
-  'Net': 'Filet', '46%': '46 %',
-  'At least this much of the Great Pacific Garbage Patch, by weight, is old fishing net.': 'C’est la part, en poids, des vieux filets de pêche dans le vortex de déchets du Pacifique nord. Au minimum.',
-  'How long fishing line is thought to last. Nets are made of similar plastics.': 'C’est le temps que tiendrait du fil de pêche. Les filets sont faits de plastiques proches.',
-  'Flip-flop': 'Tong', '977,000': '977 000',
-  'That’s roughly how many shoes are lying on the beaches of the Cocos (Keeling) Islands, way out in the Indian Ocean.': 'C’est à peu près le nombre de chaussures sur les plages des îles Cocos, perdues dans l’océan Indien.',
-  '414 million': '414 millions', 'Pieces of rubbish on the same islands, more or less.': 'C’est le nombre de déchets sur ces mêmes îles, à peu près.',
-  'Lighter': 'Briquet', 'Volunteers picked up this many lighters on Midway Atoll in one cleanup, in 2016.': 'C’est le nombre de briquets que des bénévoles ont ramassés sur l’atoll de Midway en un seul nettoyage, en 2016.',
-  '3 million': '3 millions', 'Or close to it: that’s how many seabirds nest there.': 'Ou presque : c’est le nombre d’oiseaux de mer qui y nichent.',
-  'Cup': 'Gobelet', '7.28 million': '7,28 millions',
-  'Plastic cups and plates that volunteers picked up along the shore between 1986 and 2021.': 'C’est le nombre de gobelets et d’assiettes en plastique ramassés par des bénévoles sur les rivages entre 1986 et 2021.',
-  'How long a foam cup is thought to last at sea.': 'C’est le temps que tiendrait un gobelet en mousse en mer.',
-  'Can': 'Canette', 'How long an aluminium can is thought to last at sea.': 'C’est le temps que tiendrait une canette en aluminium en mer.',
-  'Glass': 'Verre', 'Glass doesn’t break down at all, according to NOAA.': 'Selon la NOAA, l’agence océanique américaine, le verre ne se dégrade pas du tout.',
-  'Tyre': 'Pneu', '2 million': '2 millions',
-  'In the 1970s, up to this many tyres were dumped off Florida to make a reef. Storms scattered them, and divers are still pulling them out.': 'Dans les années 1970, on a jeté jusqu’à 2 millions de pneus au large de la Floride pour en faire un récif. Les tempêtes les ont dispersés, et des plongeurs les remontent encore.',
-  '28%': '28 %', 'Of the microplastics that go straight into the sea come off our tyres as we drive.': 'Des microplastiques qui partent directement en mer viennent de nos pneus, quand on roule.',
-  'Drum': 'Baril', '27,000': '27 000',
-  'Sonar picked up this many barrel-shaped things on the seafloor between Los Angeles and Catalina Island.': 'C’est le nombre d’objets en forme de baril repérés au sonar au fond de l’eau, entre Los Angeles et l’île de Santa Catalina.',
-  'Container': 'Conteneur', '1,478': '1 478', 'Shipping containers that fell off ships in 2025.': 'C’est le nombre de conteneurs tombés de bateaux en 2025.', 'The year before.': 'L’année d’avant.',
-  'Toy': 'Jouet', '28,800': '28 800',
-  'One ship lost this many bath toys in January 1992. They’re still washing up, and oceanographers used them to follow the currents.': 'C’est le nombre de jouets de bain qu’un seul bateau a perdus en janvier 1992. Il s’en échoue encore, et des océanographes s’en sont servis pour suivre les courants.',
-  'Jerrycan': 'Bidon', '36%': '36 %',
-  'Of all plastic, not counting fibres, is polyethylene. It’s the plastic we make the most of, and what jerrycans are usually made from.': 'De tout le plastique, fibres mises à part, est du polyéthylène. C’est celui qu’on fabrique le plus, et la matière habituelle des bidons.',
-  'Car battery': 'Batterie de voiture', '50 tons': '45 tonnes',
-  'That’s how much junk has come out of San Diego Bay since 2008, car batteries included. So have 75 sunken boats.': 'C’est ce qu’on a sorti de la baie de San Diego depuis 2008, batteries de voiture comprises. Et aussi 75 bateaux coulés.',
-
-  // Fin
-  'What can you do?': 'On fait quoi ?',
-  'Buy less of it': 'En acheter moins', 'People buy a million plastic bottles every minute. If you already own one you can refill, take that.': 'Il se vend un million de bouteilles en plastique par minute. Si vous avez déjà une gourde, prenez-la.',
-  'Pick some up': 'En ramasser', 'Take a bag next time you go to the beach. Nearly 20 million people have joined a cleanup since 1986, and together they’ve picked up about 184,000 tonnes of rubbish.':
-    'La prochaine fois que vous allez à la plage, prenez un sac. Depuis 1986, près de 20 millions de personnes ont participé à un nettoyage. Ensemble, elles ont ramassé environ 184 000 tonnes de déchets.',
-  'Make producers pay': 'Faire payer les fabricants', 'Some countries already charge companies for the waste their packaging leaves behind. Ask the people you vote for if they’d support that.':
-    'Certains pays, dont la France, font déjà payer les entreprises pour les déchets que laissent leurs emballages. Demandez à vos élus ce qu’ils en pensent.',
-  'Follow the treaty': 'Suivre le traité', 'In 2022, UN members agreed to write a treaty on plastic pollution. They’ve met six times since and still haven’t agreed on one.':
-    'En 2022, les pays de l’ONU ont décidé d’écrire un traité contre la pollution plastique. Ils se sont réunis six fois depuis, sans se mettre d’accord.',
-  'How much there is': 'Combien il y en a', 'How long it lasts': 'Combien de temps ça dure', 'What’s out there': 'Ce qu’on y trouve', 'What’s being done': 'Ce qu’on fait contre',
-  'of plastic went into the sea while you were here. Everything you see landing down there is another 50 kg.': 'de plastique sont partis en mer pendant votre visite. Chaque objet qui se pose en bas, c’est 50 kg de plus.',
-  'Share this': 'Partager', 'Copied, now paste it somewhere': 'Copié, il n’y a plus qu’à coller', 'Back to the surface': 'Remonter à la surface',
-  '{kg} kg of plastic went into the sea while I was on this site.': '{kg} kg de plastique sont partis en mer pendant que j’étais sur ce site.',
-  'Made by': 'Fait par', 'and': 'et',
-
-  // Jauge
-  'Chapters': 'Chapitres', 'Surface': 'Surface', 'Every year': 'Chaque année', '100 objects': '100 objets', 'The dive': 'La plongée', 'Time': 'Le temps', 'Pieces': 'Les morceaux', 'What you can do': 'Que faire', 'The bottom': 'Le fond',
+  'Bottle': 'Bouteille',
+  'Bag': 'Sac',
+  'Net': 'Filet',
+  'Flip-flop': 'Tong',
+  'Lighter': 'Briquet',
+  'Cup': 'Gobelet',
+  'Can': 'Canette',
+  'Glass': 'Verre',
+  'Tyre': 'Pneu',
+  'Drum': 'Baril',
+  'Container': 'Conteneur',
+  'Toy': 'Jouet',
+  'Jerrycan': 'Bidon',
+  'Car battery': 'Batterie de voiture',
+  'How much there is': 'Les quantités',
+  'How long it lasts': 'La durée de vie',
+  'What’s in the sea': 'Les objets',
+  'What’s being done': 'Les actions',
+  'Share this': 'Partager',
+  'Back to the surface': 'Remonter à la surface',
+  '{kg} kg of plastic ended up in the ocean while I was on this site.':
+    '{kg} kg de plastique sont arrivés dans l’océan pendant que je visitais ce site.',
+  'Made by': 'Fait par',
+  'and': 'et',
+  'Chapters': 'Chapitres',
+  'Surface': 'Surface',
+  'Every year': 'Chaque année',
+  '100 objects': '100 objets',
+  'The dive': 'La plongée',
+  'Time': 'Le temps',
+  'Pieces': 'Les morceaux',
+  'The bottom': 'Le fond',
+  'Text copied': 'Texte copié',
 };
 
 const key = (s) => s.replace(/\s+/g, ' ').trim();

@@ -12,7 +12,7 @@ import { Title } from './title.js';
 import { Floor } from './floor.js';
 import { Gauge } from './gauge.js';
 import { number, onLang, scan, t as tr } from './i18n.js';
-import { setDepth, toggleSound } from './sound.js';
+import { hit, land, mix, toggleSound, touch, years } from './sound.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -55,7 +55,7 @@ if (renderer) start();
 else {
   $('#inv-name').textContent = tr('Inventory');
   $('#inv-figure').remove();
-  $('#inv-text').innerHTML = ITEMS.map((i) => `<b>${tr(i.name)}, ${tr(i.figure)}.</b> ${tr(i.text)}`).join('<br><br>');
+  $('#inv-text').innerHTML = ITEMS.map((i) => `<b>${tr(i.name)}.</b> ${tr(i.figure)} ${tr(i.text)}`).join('<br><br>');
 }
 
 function start() {
@@ -73,7 +73,7 @@ function start() {
   const title = new Title();
   const field = new Field(small ? 0.62 : 1, innerWidth < innerHeight);
   const stage = new Stage({ points: small ? 16000 : 42000 });
-  const level = new Level(), swell = new Swell($('#swell')), floor = new Floor($('#floor canvas'));
+  const level = new Level(), swell = new Swell($('#swell')), floor = new Floor($('#floor canvas'), land);
   scene.add(level.mesh, ocean.mesh, title.mesh, field.group, stage.group);
   ocean.uniforms.uText.value = title.texture; ocean.uniforms.uCenter.value = END;
 
@@ -131,7 +131,7 @@ function start() {
   const reach = (s) => () => Math.min($(s).getBoundingClientRect().top + scrollY, document.documentElement.scrollHeight - innerHeight);
   const gauge = new Gauge($('#gauge'), [
     ['Surface', () => 0], ['Every year', into(1, 0.2)], ['100 objects', into(2, 0.13)], ['The dive', into(3, 0.24)], ['Time', into(4, 0.1)],
-    ['Pieces', into(5, 0.06)], ['Inventory', into(6, 0.12)], ['What you can do', reach('#moves')], ['Sources', reach('#sources')], ['The bottom', reach('#floor')],
+    ['Pieces', into(5, 0.06)], ['Inventory', into(6, 0.12)], ['What now?', reach('#moves')], ['Sources', reach('#sources')], ['The bottom', reach('#floor')],
   ]);
   function measure() {
     acts.forEach((a, i) => { tops[i] = a.offsetTop; heights[i] = a.offsetHeight; });
@@ -210,6 +210,7 @@ function start() {
     if (last.top < H && last.bottom > 0) { floor.draw(kg(now), dt, still); write(total, 'total', number(Math.floor(kg(now)))); }
     const at = timeline(y), under0 = y > end - H * 0.45; // le pied de page a recouvert la jauge
     gauge.set(y, under0 ? 10900 * range(y, end, gauge.max) : at > 5.8 ? null : track(at, [[2.95, 0], [3.64, 10900]]), at > 5.9 && !under0);
+    mix(at, (y - before) / Math.max(dt, 0.001), dt, under0 ? range(y, end, gauge.max) : null);
     if (scrollY > end + 40 && y > end + 40) return; // Le pied de page couvre tout : on ne dessine plus rien.
     const t = timeline(y);
 
@@ -269,7 +270,7 @@ function start() {
     u.uTextZ.value = sailZ - away;
     u.uRect.value.x = camera.position.x - title.mesh.scale.x / 2; u.uRect.value.y = skyline;
     title.mesh.visible = t < 0.82;
-    write(status, 'status', t < 0.04 ? tr('Scroll') : t < 0.74 ? tr(coarse ? 'Tap something that floats' : 'Click on something that floats') : '');
+    write(status, 'status', t < 0.04 ? tr('Scroll') : t < 0.74 ? tr(coarse ? 'Tap any object' : 'Click on any object') : '');
     field.group.visible = t < 3.99;
     if (field.group.visible && field.objects.length) {
       far = t < 0.8 ? 60 : 110;
@@ -279,7 +280,7 @@ function start() {
         const found = field.pick(ray.ray, far);
         if (found !== hover) {
           hover = found;
-          if (found) tag.textContent = tr(info(found).name);
+          if (found) { tag.textContent = tr(info(found).name); hit('tick', { gain: 0.22, pan: mouse.x * 0.7, echo: 0.05, gap: 0.09 }); }
           document.body.style.cursor = found ? 'pointer' : '';
         }
         tag.classList.toggle('on', !!found && found !== card.object);
@@ -302,14 +303,15 @@ function start() {
     if (t > 3.8 && t < 5.1) {
       const past = range(t, 4.08, 4.78) * (lastYears + 60);
       write(yearEl, 'year', String(START_YEAR + Math.round(past)));
+      if (t > 4.05 && t < 4.8) years(past);
       stage.decay.forEach((d, i) => {
         if (d) d.gone.value = Number.isFinite(d.years) ? clamp01((past - d.years) / Math.min(48, d.years * 0.9) + 1) : 0;
         const gone = past >= DECAY[i].years;
+        if (gone && !decayEls[i].classList.contains('gone') && t < 4.8) hit('crumble', { gain: 0.5, pan: (i / 5 - 0.5) * 1.4, echo: 0.35, gap: 0.2 });
         decayEls[i].classList.toggle('gone', gone);
       });
       decayEls.at(-1).classList.toggle('last', past >= lastYears);
     }
-    setDepth(range(t, 3.02, 3.17) * (1 - pile));
     renderer.render(scene, camera);
   }
 
@@ -337,7 +339,7 @@ function start() {
     const at = new THREE.Vector2((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2);
     ray.setFromCamera(at, camera);
     const found = canPick ? field.pick(ray.ray, far) ?? (coarse ? field.pick(ray.ray, far, 0.7) : null) : null;
-    if (found && found !== card.object) card.open(found); else card.close();
+    if (found && found !== card.object) { card.open(found); touch(found.spec.item, at.x * 0.7); } else { if (card.object) hit('button', { gain: 0.35, rate: 0.8 }); card.close(); }
   });
   const goInventory = () => scrollTo({ top: tops[6] + heights[6] * 0.12, behavior: 'instant' });
   $('a[href="#inventory"]').addEventListener('click', (e) => { e.preventDefault(); goInventory(); });
@@ -358,10 +360,10 @@ function start() {
     if (small && act === 6) buttons[n].scrollIntoView({ inline: 'center', block: 'nearest' });
     return stage.show(n);
   }
-  $('#inv-list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) select(+b.dataset.n); });
+  $('#inv-list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { select(+b.dataset.n); touch(ITEMS[chosen].id, 0, true); } });
   addEventListener('keydown', (e) => {
     if (act !== 6 || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-    e.preventDefault(); select(stage.item + (e.key === 'ArrowRight' ? 1 : -1));
+    e.preventDefault(); select(stage.item + (e.key === 'ArrowRight' ? 1 : -1)); touch(ITEMS[chosen].id, 0, true);
   });
   const drag = $('#drag');
   drag.addEventListener('pointerdown', (e) => { stage.held = { x: e.clientX, y: e.clientY }; drag.setPointerCapture(e.pointerId); });
@@ -383,15 +385,17 @@ function start() {
   };
   sound.addEventListener('click', () => setSound(sound.getAttribute('aria-pressed') !== 'true'));
 
+  addEventListener('click', (e) => { if (e.target.closest('a, button, summary') && !e.target.closest('#inv-list, #sound')) hit('button', { gain: 0.4 }); });
+
   /* Partir : partager, ou remonter */
   const share = $('#share');
   let copied = 0;
   share.addEventListener('click', async () => {
-    const text = tr('{kg} kg of plastic went into the sea while I was on this site.').replace('{kg}', number(Math.floor(kg(performance.now()))));
+    const text = tr('{kg} kg of plastic ended up in the ocean while I was on this site.').replace('{kg}', number(Math.floor(kg(performance.now()))));
     const url = $('meta[property="og:url"]').content;
     if (coarse && navigator.share) { navigator.share({ title: document.title, text, url }).catch(() => {}); return; }
     try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { prompt('', `${text} ${url}`); return; }
-    share.textContent = tr('Copied, now paste it somewhere');
+    share.textContent = tr('Text copied');
     clearTimeout(copied); copied = setTimeout(() => { share.textContent = tr('Share this'); }, 2600);
   });
   $('#leave a').addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: 'instant' }); });
