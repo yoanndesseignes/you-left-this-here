@@ -3,7 +3,7 @@
  * et des bruitages courts (public/sound/hits.mp3) déclenchés par ce qui se passe à l'écran.
  * Rien n'est chargé tant que le visiteur n'a pas choisi le son.
  */
-import { clamp01, range, track } from './math.js';
+import { range, track } from './math.js';
 import { HITS } from './hits.js';
 
 /** Matière de chaque objet : ce qu'on entend quand on le touche ou quand il se pose. */
@@ -13,11 +13,11 @@ const MATTER = {
 };
 /** Volume de chaque boucle au fil de l'histoire : [moment, volume]. */
 const MIX = {
-  waves: [[0, 0.62], [0.72, 0.6], [1.1, 0.42], [1.7, 0.2], [2.1, 0.05], [2.85, 0.05], [3.0, 0.6], [3.1, 0.75], [3.3, 0.16], [3.7, 0]],
-  wind: [[0, 0.1], [0.7, 0.14], [1, 0.42], [1.7, 0.34], [2.1, 0.06], [2.9, 0.06], [3.05, 0]],
-  deep: [[2.98, 0], [3.2, 0.5], [3.65, 0.85], [4.1, 0.6], [5, 0.5], [5.7, 0.35], [5.86, 0]],
-  pad: [[0.8, 0], [1.2, 0.2], [2, 0.3], [2.9, 0.26], [3.3, 0.4], [3.8, 0.55], [4.6, 0.62], [5.4, 0.6], [5.75, 0.4], [5.92, 0.07]],
-  dust: [[4.1, 0], [4.3, 0.12], [4.8, 0.3], [5.05, 0.5], [5.3, 1], [5.7, 1], [5.88, 0]],
+  waves: [[0, 0.38], [0.72, 0.36], [1.1, 0.27], [1.7, 0.13], [2.1, 0.03], [2.85, 0.03], [3.0, 0.38], [3.1, 0.5], [3.3, 0.12], [3.7, 0]],
+  wind: [[0, 0.03], [0.7, 0.05], [1, 0.17], [1.7, 0.13], [2.1, 0.03], [2.9, 0.03], [3.05, 0]],
+  deep: [[2.98, 0], [3.2, 0.5], [3.65, 0.85], [4.1, 0.6], [5, 0.45], [5.35, 0.25], [5.7, 0.2], [5.86, 0]],
+  pad: [[0.8, 0], [1.2, 0.2], [2, 0.3], [2.9, 0.26], [3.3, 0.4], [3.8, 0.55], [4.6, 0.58], [5.25, 0.5], [5.5, 0.3], [5.75, 0.25], [5.92, 0.07]],
+  dust: [[5.0, 0], [5.25, 0.35], [5.45, 1], [5.68, 1], [5.88, 0]],
 };
 const HALF = 0.5; // marge avant et après chaque boucle
 
@@ -100,13 +100,13 @@ document.addEventListener('visibilitychange', () => {
 
 const last = {};
 /** Joue un bruitage. gain, rate : hauteur, pan : de -1 à 1, echo : part de réverbération, dull : fréquence de coupure, gap : temps mini entre deux. */
-export function hit(name, { gain = 1, rate = 1, pan = 0, echo = 0.15, dull = 0, delay = 0, gap = 0.03 } = {}) {
+export function hit(name, { gain = 1, rate = 1, pan = 0, echo = 0.15, dull = 0, delay = 0, gap = 0.03, exact = false } = {}) {
   if (!on || !hits || ctx.state !== 'running') return;
   const now = ctx.currentTime;
   if (now - (last[name] ?? -9) < gap) return;
   last[name] = now + delay;
   const takes = HITS[name], [at, length] = takes[Math.floor(Math.random() * takes.length)];
-  const source = new AudioBufferSourceNode(ctx, { buffer: hits, playbackRate: rate * (0.94 + Math.random() * 0.12) });
+  const source = new AudioBufferSourceNode(ctx, { buffer: hits, playbackRate: exact ? rate : rate * (0.94 + Math.random() * 0.12) });
   const level = new GainNode(ctx, { gain: gain * (0.85 + Math.random() * 0.3) }), side = new StereoPannerNode(ctx, { pan: Math.max(-1, Math.min(1, pan)) });
   let from = source;
   if (dull) { from = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: dull }); source.connect(from); }
@@ -114,6 +114,10 @@ export function hit(name, { gain = 1, rate = 1, pan = 0, echo = 0.15, dull = 0, 
   if (echo) { const send = new GainNode(ctx, { gain: echo * 6 }); side.connect(send).connect(wet); }
   source.start(now + delay, at, length);
 }
+
+const D4 = 293.66;
+/** Une note de piano feutré. f : fréquence en hertz. */
+export const note = (f, options = {}) => hit('felt', { gain: 0.3, rate: f / D4, echo: 0.35, exact: true, gap: -9, ...options });
 
 let deepNow = 0;
 /** Toucher un objet, dans la mer, sous l'eau ou dans l'inventaire. */
@@ -128,7 +132,7 @@ export function land(matter, x, size) {
   if (Math.random() < 0.3) hit('bubbles', { gain: 0.14, pan: (x - 0.5) * 1.5, delay: 0.1, echo: 0.4, dull: 1800, gap: 0.6 });
 }
 
-let was = null, wasStep = 0, wasYear = 0, speed = 0, clock = 0, nextBubble = 4;
+let was = null, wasStep = 0, speed = 0, clock = 0, nextBubble = 4;
 /**
  * À appeler à chaque image.
  * t : position dans l'histoire ; v : vitesse de défilement en pixels par seconde ; dt : durée de l'image ;
@@ -146,13 +150,13 @@ export function mix(t, v, dt, sink) {
     const set = (param, value, lag = 0.18) => param.setTargetAtTime(value, now, lag);
     for (const [name, gain] of Object.entries(loops)) {
       let level = track(t, MIX[name]);
-      if (sink !== null) level = { waves: 0.5 * (1 - range(sink, 0.1, 0.6)), wind: 0.12 * (1 - range(sink, 0, 0.4)), deep: 0.75 * range(sink, 0.2, 0.8), pad: 0.12 + 0.45 * range(sink, 0.3, 0.9), dust: 0 }[name];
-      else if (name === 'waves') level = Math.max(level, 0.4 * range(t, 6.45, 6.95)); // la mer revient sur la page blanche
+      if (sink !== null) level = { waves: 0.3 * (1 - range(sink, 0.1, 0.6)), wind: 0.04 * (1 - range(sink, 0, 0.4)), deep: 0.75 * range(sink, 0.2, 0.8), pad: 0.12 + 0.45 * range(sink, 0.3, 0.9), dust: 0 }[name];
+      else if (name === 'waves') level = Math.max(level, 0.28 * range(t, 6.45, 6.95)); // la mer revient sur la page blanche
       set(gain.gain, level, 0.3);
     }
     set(tone.frequency, 17000 * (1 - under) ** 3 + 280, 0.1);
     set(wet.gain, 0.1 + 0.16 * under);
-    if (rush) { set(rush.gain.gain, speed ** 1.4 * (0.55 - 0.15 * under), 0.08); set(rush.band.frequency, (240 + 1500 * speed) * (1 - 0.6 * under), 0.1); }
+    if (rush) { set(rush.gain.gain, speed ** 1.4 * (0.24 - 0.04 * under), 0.08); set(rush.band.frequency, (240 + 1500 * speed) * (1 - 0.6 * under), 0.1); }
   }
 
   /* Moments : on ne joue que si on vient de les franchir en défilant, pas après un saut. */
@@ -162,12 +166,14 @@ export function mix(t, v, dt, sink) {
     if (up(3.1)) { hit('rise', { gain: 0.5, echo: 0.1, gap: 1.5 }); hit('drop', { gain: 0.5, delay: 0.5 }); }
     if (down(0.72) || down(3.64) || down(5.3)) hit('swell', { gain: 0.55, echo: 0.35, gap: 2 });
     if (down(3.66)) hit('container', { gain: 0.3, rate: 0.6, echo: 0.8, dull: 400, delay: 0.5, gap: 4 });
-    if (down(5.74) || up(5.9)) hit('crumble', { gain: 0.6, echo: 0.1, gap: 1 });
-    // Les 100 objets : une salve à chaque groupe désigné, de gauche à droite.
+    if (down(5.74) || up(5.9)) hit('breath', { gain: 0.35, echo: 0.2, gap: 2 });
+    // Les 100 objets : un accord qui s'ouvre, puis une note par groupe, d'autant plus grave que le groupe est grand.
     const step = t < 2.12 || t > 2.95 ? 0 : t < 2.24 ? 1 : t < 2.48 ? 2 : t < 2.7 ? 3 : 4;
     if (step && step !== wasStep) {
-      const n = [0, 20, 9, 12, 26][step];
-      for (let i = 0; i < n; i++) hit(i % 5 === 3 ? 'can' : i % 7 === 5 ? 'soft' : 'plastic', { gain: 0.2, rate: 1.15 + i / n * 0.35, pan: 0.1 + 0.8 * (i / n), delay: i * 0.032, echo: 0.04, gap: -9 });
+      if (step === 1) [146.83, 220, 293.66, 440].forEach((f, i) => note(f, { gain: 0.24 - i * 0.03, delay: i * 0.16, pan: i * 0.15 - 0.2 }));
+      if (step === 2) note(440, { gain: 0.26, pan: 0.2 });
+      if (step === 3) note(349.23, { gain: 0.28, pan: 0.2 });
+      if (step === 4) [73.42, 146.83, 220].forEach((f, i) => note(f, { gain: 0.42 - i * 0.12, delay: i * 0.05 }));
     }
     wasStep = step;
   }
@@ -177,9 +183,11 @@ export function mix(t, v, dt, sink) {
   if (under > 0.8) { nextBubble -= dt; if (nextBubble < 0) { nextBubble = 5 + Math.random() * 9; hit('bubbles', { gain: 0.16, pan: Math.random() * 1.6 - 0.8, echo: 0.5, dull: 1400 }); } }
 }
 
-/** Les années défilent : un battement tous les dix ans. */
-export function years(past) {
-  const n = Math.floor(past / 10);
-  if (n !== wasYear) hit('tick', { gain: 0.32, rate: 0.55 + clamp01(past / 660) * 0.35, echo: 0.12, gap: 0.045 });
-  wasYear = n;
+const FALL = [440, 392, 349.23, 293.66, 220, 146.83];
+/** Un objet de la frise finit de se décomposer : un souffle, et une note plus basse que la précédente. */
+export function vanish(i) {
+  hit('breath', { gain: 0.26, pan: (i / 5 - 0.5) * 1.2, echo: 0.3, gap: 0.25 });
+  note(FALL[i], { gain: 0.2, pan: (i / 5 - 0.5) * 0.8, delay: 0.08, echo: 0.6 });
 }
+/** Un geste choisi à la fin du site : une note qui monte à chaque fois. */
+export const chosen = (n) => note([293.66, 349.23, 392, 440, 523.25, 587.33, 698.46, 783.99, 880][Math.min(8, n - 1)], { gain: 0.26, echo: 0.3 });

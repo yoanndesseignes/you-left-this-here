@@ -27,6 +27,11 @@ export const SOURCES = {
   ducks: ['Guinness World Records', 'Most bath toys lost at sea', 'https://www.guinnessworldrecords.com/world-records/498037-most-bath-toys-lost-at-sea', 'items'],
   tyreWear: ['IUCN', 'Primary Microplastics in the Oceans, via Statista', 'https://statista.com/chart/amp/17957/where-the-oceans-microplastics-come-from', 'items'],
   sanDiego: ['NOAA Marine Debris Program', 'San Diego Bay debris removal', 'https://marinedebris-cms.orr.noaa.gov/removal-projects/san-diego-bay-debris-removal-project', 'items'],
+  fountains: ['Ministère de la Transition écologique', 'Fontaines à eau : quelles obligations ?', 'https://www.ecologie.gouv.fr/actualites/fontaines-eau-quelles-obligations-etablissements-recevant-du-public', 'action'],
+  agec: ['Ministère de la Transition écologique', 'Loi anti-gaspillage', 'https://www.ecologie.gouv.fr/politiques-publiques/loi-anti-gaspillage-economie-circulaire', 'action'],
+  ademe: ['ADEME', 'Stop aux mégots jetés dans l’espace public', 'https://agirpourlatransition.ademe.fr/particuliers/maison/dechets/stop-megots-jetes-lespace-public', 'action'],
+  leeds: ['University of Leeds', 'Quicker and cooler is best for clothes, 2020', 'https://www.leeds.ac.uk/news/article/4524/quicker_and_cooler_is_best_for_clothes', 'action'],
+  pml: ['Plymouth Marine Laboratory', 'Tyre wear and microplastics, via World Economic Forum', 'https://www.weforum.org/stories/nature-and-biodiversity/tyre-wear-microplastics-pollution/', 'action'],
   treaty: ['No Plastic Today', 'UN treaty tracker, September 2026', 'https://noplastictoday.com/policy/un-global-plastics-treaty-inc-process/', 'action'],
 };
 
@@ -85,7 +90,7 @@ export const ITEMS = [
     more: ['20 years', 'for a plastic bag to break down at sea.', 'noaaDecay'] },
   { id: 'net', model: 'net', name: 'Net', figure: 'At least 46%', tilt: 0.7,
     text: 'of the weight of the Great Pacific Garbage Patch is fishing nets.', source: 'lebreton',
-    more: ['600 years', 'for fishing line, a close cousin of the net, to break down at sea.', 'noaaDecay'] },
+    more: ['600 years', 'for fishing line, made of a similar plastic, to break down at sea.', 'noaaDecay'] },
   { id: 'flipflop', model: 'flip_flop', name: 'Flip-flop', figure: '977,000', yaw: 0.9, tilt: 0.25,
     text: 'shoes washed up on the Cocos (Keeling) Islands, a remote group in the Indian Ocean.', source: 'lavers',
     more: ['414 million', 'pieces of rubbish in all on those same beaches.', 'lavers'] },
@@ -116,5 +121,5 @@ export const EXTRA = [
   { id: 'jerrycan', name: 'Jerrycan', figure: '36%',
     text: 'of all plastic, textiles aside, is polyethylene. It’s the most common plastic in the world, and most jerrycans are made of it.', source: 'geyer' },
   { id: 'battery', name: 'Car battery', figure: '50 tons',
-    text: 'of rubbish, car batteries included, pulled out of San Diego Bay since 2008. Divers also raised 75 sunken boats.', source: 'sanDiego' },
+    text: 'of rubbish, car batteries included, pulled out of San Diego Bay since 2008, along with 75 sunken boats.', source: 'sanDiego' },
 ];

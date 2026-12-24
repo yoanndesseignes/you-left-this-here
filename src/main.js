@@ -11,8 +11,9 @@ import { Swell } from './swell.js';
 import { Title } from './title.js';
 import { Floor } from './floor.js';
 import { Gauge } from './gauge.js';
-import { number, onLang, scan, t as tr } from './i18n.js';
-import { hit, land, mix, toggleSound, touch, years } from './sound.js';
+import { lang, number, onLang, scan, t as tr } from './i18n.js';
+import { GROUPS } from './actions.js';
+import { chosen as chime, hit, land, mix, toggleSound, touch, vanish } from './sound.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -32,6 +33,7 @@ const fill = (el) => { const s = document.createElement('span'); s.className = '
 $$('main .ref').forEach(fill);
 const INFO = [...ITEMS, ...EXTRA];
 INFO.forEach((i) => refs([i.source, ...(i.more ? [i.more[2]] : [])]));
+GROUPS.forEach((g) => g.actions.forEach((a) => refs([...a.en.src, ...a.fr.src])));
 $$('footer .ref').forEach(fill);
 $('#source-list').innerHTML = Object.entries(THEMES).map(([theme, name]) => `<details><summary><h3>${name}</h3><span>${order.filter((k) => SOURCES[k][3] === theme).length} sources</span></summary><ol>${
   order.map((k, i) => [SOURCES[k], i + 1]).filter(([s]) => s[3] === theme)
@@ -41,6 +43,38 @@ $('#decay').innerHTML = DECAY.map((d) => `<li>${d.name}<span>${Number.isFinite(d
 $('#inv-list').innerHTML = ITEMS.map((i, n) => `<li><button type="button" data-n="${n}">${i.name}</button></li>`).join('');
 
 scan();
+
+/* ---------- Et maintenant ? ---------- */
+
+const kept = { read() { try { return JSON.parse(localStorage.getItem('gestes')) ?? []; } catch { return []; } }, write(v) { try { localStorage.setItem('gestes', JSON.stringify(v)); } catch { /* navigation privée */ } } };
+const doing = new Set(kept.read());
+const copy = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { prompt('', text); return false; } };
+function tally() {
+  const n = doing.size, text = n ? tr(n === 1 ? 'You picked 1 thing to do.' : 'You picked {n} things to do.').replace('{n}', n) : '';
+  $('#tally').textContent = text; $('#tally-end').textContent = text;
+}
+function actions() {
+  $('#actions').innerHTML = GROUPS.map((g) => `<section><h3>${g[lang]}</h3><ul>${g.actions.map((a) => {
+    const c = a[lang], on = doing.has(a.id);
+    return `<li data-id="${a.id}"${on ? ' class="on"' : ''}><span class="thing" aria-hidden="true"><i style="background-position:${(a.cell % 10) / 9 * 100}% ${Math.floor(a.cell / 10) / 3 * 100}%"></i><svg viewBox="0 0 40 40"><path d="M9 21.5l7.5 7.5L31 12"/></svg></span><div><h4>${c.title}</h4><p>${c.text}${c.src.length ? `<span class="ref">${refs(c.src)}</span>` : ''}</p><div class="do"><button type="button" class="pick" aria-pressed="${on}">${tr(on ? 'I’m doing it' : 'I’ll do it')}</button>${
+      c.link ? `<a href="${c.link[1]}" target="_blank" rel="noopener">${c.link[0]}</a>` : ''}${c.copy ? `<button type="button" class="copy">${c.copy[0]}</button>` : ''}${c.share ? `<button type="button" class="send">${c.share}</button>` : ''}</div></div></li>`;
+  }).join('')}</ul></section>`).join('');
+  tally();
+}
+actions(); onLang(actions);
+$('#actions').addEventListener('click', async (e) => {
+  const button = e.target.closest('button'), li = e.target.closest('li');
+  if (!button) return;
+  const id = li.dataset.id, c = GROUPS.flatMap((g) => g.actions).find((a) => a.id === id)[lang];
+  if (button.matches('.pick')) {
+    const on = !doing.has(id);
+    if (on) { doing.add(id); chime(doing.size); } else doing.delete(id);
+    li.classList.toggle('on', on); button.setAttribute('aria-pressed', on); button.textContent = tr(on ? 'I’m doing it' : 'I’ll do it');
+    kept.write([...doing]); tally();
+  } else if (button.matches('.copy')) {
+    if (await copy(c.copy[1])) { button.textContent = tr('Message copied'); setTimeout(() => { button.textContent = c.copy[0]; }, 2600); }
+  } else $('#share').click();
+});
 
 /* ---------- Rendu ---------- */
 
@@ -303,11 +337,10 @@ function start() {
     if (t > 3.8 && t < 5.1) {
       const past = range(t, 4.08, 4.78) * (lastYears + 60);
       write(yearEl, 'year', String(START_YEAR + Math.round(past)));
-      if (t > 4.05 && t < 4.8) years(past);
       stage.decay.forEach((d, i) => {
         if (d) d.gone.value = Number.isFinite(d.years) ? clamp01((past - d.years) / Math.min(48, d.years * 0.9) + 1) : 0;
         const gone = past >= DECAY[i].years;
-        if (gone && !decayEls[i].classList.contains('gone') && t < 4.8) hit('crumble', { gain: 0.5, pan: (i / 5 - 0.5) * 1.4, echo: 0.35, gap: 0.2 });
+        if (gone && !decayEls[i].classList.contains('gone') && t < 4.8) vanish(i);
         decayEls[i].classList.toggle('gone', gone);
       });
       decayEls.at(-1).classList.toggle('last', past >= lastYears);
@@ -385,7 +418,7 @@ function start() {
   };
   sound.addEventListener('click', () => setSound(sound.getAttribute('aria-pressed') !== 'true'));
 
-  addEventListener('click', (e) => { if (e.target.closest('a, button, summary') && !e.target.closest('#inv-list, #sound')) hit('button', { gain: 0.4 }); });
+  addEventListener('click', (e) => { if (e.target.closest('a, button, summary') && !e.target.closest('#inv-list, #sound, .pick, .send')) hit('button', { gain: 0.4 }); });
 
   /* Partir : partager, ou remonter */
   const share = $('#share');
@@ -394,8 +427,10 @@ function start() {
     const text = tr('{kg} kg of plastic ended up in the ocean while I was on this site.').replace('{kg}', number(Math.floor(kg(performance.now()))));
     const url = $('meta[property="og:url"]').content;
     if (coarse && navigator.share) { navigator.share({ title: document.title, text, url }).catch(() => {}); return; }
-    try { await navigator.clipboard.writeText(`${text} ${url}`); } catch { prompt('', `${text} ${url}`); return; }
-    share.textContent = tr('Text copied');
+    if (!await copy(`${text} ${url}`)) return;
+    const send = $('.send'), was = send.textContent;
+    share.textContent = send.textContent = tr('Text copied');
+    setTimeout(() => { send.textContent = was; }, 2600);
     clearTimeout(copied); copied = setTimeout(() => { share.textContent = tr('Share this'); }, 2600);
   });
   $('#leave a').addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: 'instant' }); });

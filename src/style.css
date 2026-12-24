@@ -157,12 +157,25 @@ main { position: relative; z-index: 1; }
 footer { position: relative; z-index: 2; background: var(--blue); color: var(--white); padding: 96px var(--gut) var(--gut); }
 /* La mer remonte sur la page blanche. */
 #swell { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: 140px; display: block; pointer-events: none; }
-#moves { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 20px; }
-#moves h2 { grid-column: 1 / span 5; font-size: clamp(64px, 8.6vw, 168px); line-height: .89; }
-#moves dl { grid-column: 7 / -1; }
-#moves dl div { padding-bottom: 44px; }
-#moves dt { font-weight: 900; font-stretch: 75%; font-size: clamp(34px, 3.6vw, 68px); line-height: .95; letter-spacing: -.01em; margin-bottom: 12px; }
-#moves dd { max-width: 27em; }
+#moves { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 20px; align-items: start; }
+#moves-head { grid-column: 1 / span 5; position: sticky; top: 72px; }
+#moves-head p { margin-top: 28px; max-width: 19em; }
+#tally { font-weight: 700; color: var(--flash); min-height: 1.42em; }
+#actions { grid-column: 6 / -1; }
+#actions section + section { margin-top: 88px; }
+#actions h3 { font-size: var(--body); font-weight: 650; padding-bottom: 14px; }
+#actions li { display: grid; grid-template-columns: clamp(84px, 9vw, 150px) 1fr; column-gap: clamp(18px, 2.4vw, 40px); padding: 30px 0 34px; border-top: 1px solid #ffffff4d; }
+#actions h4 { margin: 0 0 12px; font-weight: 900; font-stretch: 75%; font-size: clamp(32px, 3.1vw, 58px); line-height: .95; letter-spacing: -.01em; text-wrap: balance; }
+#actions p { max-width: 29em; }
+.thing { position: relative; aspect-ratio: 1; }
+.thing i { position: absolute; inset: 0; background: url('/debris.webp') 0 0 / 1000% 400%; transition: transform .9s cubic-bezier(.4, 0, .2, 1), opacity .6s .15s; }
+.thing svg { position: absolute; inset: 18%; fill: none; stroke: var(--flash); stroke-width: 4; stroke-dasharray: 40; stroke-dashoffset: 40; opacity: 0; transition: stroke-dashoffset .4s, opacity .2s; }
+/* Un geste choisi : l'objet s'en va, une coche prend sa place. */
+.on .thing i { transform: translateY(-55%) rotate(24deg); opacity: 0; }
+.on .thing svg { stroke-dashoffset: 0; opacity: 1; transition-delay: .45s; }
+.do { display: flex; flex-wrap: wrap; gap: 10px 32px; margin-top: 16px; }
+.do > * { padding: 5px 0; font-weight: 650; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .35em; }
+.do > :hover, .on .pick { color: var(--flash); }
 /* On redescend : le bleu fonce jusqu'à celui des abysses, où reposent les sources. */
 #deep { margin: 0 calc(var(--gut) * -1) calc(var(--gut) * -1); padding: 22vh var(--gut) var(--gut); background: linear-gradient(in oklab, var(--blue), var(--abyss) 85vh); }
 #sources { scroll-margin-top: 80px; }
@@ -189,6 +202,8 @@ footer { position: relative; z-index: 2; background: var(--blue); color: var(--w
 #floor > :not(canvas) { position: relative; }
 #floor .huge { font-variant-numeric: tabular-nums; }
 #floor p:not(#credits) { margin-top: clamp(24px, 3.4vw, 64px); max-width: 26em; }
+#floor #tally-end { margin-top: 14px; color: var(--flash); font-weight: 700; }
+#tally-end:empty { display: none; }
 #leave { display: flex; flex-wrap: wrap; gap: 14px 40px; margin-top: 32px; }
 #leave > * { padding: 6px 0; font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .35em; }
 #leave > :hover { color: var(--flash); }
@@ -220,7 +235,11 @@ footer { position: relative; z-index: 2; background: var(--blue); color: var(--w
   #inv-list button { padding-block: 10px; white-space: nowrap; }
   #inv-list button[aria-current='true'] { margin-right: 0; }
   #moves { display: block; }
-  #moves dl { margin-top: 48px; }
+  #moves-head { position: static; }
+  #tally { display: none; }
+  #actions { margin-top: 56px; }
+  #actions li { grid-template-columns: 1fr; padding: 24px 0 30px; }
+  .thing { width: 96px; margin-bottom: 14px; }
   #source-list { margin-top: 32px; }
   #source-list ol { columns: 1; }
   #floor { padding-top: 18vh; }

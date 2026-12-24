@@ -63,14 +63,14 @@ def wind(d=18):
         x = sum(g * noise(d, lambda f, q=q: band(f, q, .55)) * lfo(d, k, .05, 1, ph + c * .7) ** 2 for q, g, k, ph in ((260, 1, 2, 0), (520, .8, 3, 1), (980, .5, 5, 2.2), (1900, .18, 7, 4)))
         out.append(x)
     return np.stack(out)
-def dust(d=14):
-    """Des milliers de fragments qui se frôlent."""
+def dust(d=28):
+    """Les particules : un voile très doux, des notes tenues dans l'aigu qui montent et s'effacent."""
     b = np.zeros((2, int(d * SR)))
-    for _ in range(1500):
-        f = 1800 * 2 ** (rng.random() * 2.1); t = T(.012 + .05 * rng.random()); a = rng.random() ** 3
-        x = a * np.sin(2 * np.pi * f * t) * np.exp(-t * (90 + 240 * rng.random())); p = rng.random()
-        loop_add(b, np.stack([x * np.sqrt(1 - p), x * np.sqrt(p)]), rng.random() * d)
-    return b + .012 * np.stack([noise(d, lambda f: band(f, 4200, .7)) * lfo(d, 3, .3, 1) for _ in range(2)])
+    for f, g, cyc in ((293.66, .5, 3), (440, .42, 4), (587.33, .34, 5), (698.46, .22, 3), (880, .16, 6), (1318.5, .06, 5)):
+        for c in range(2):
+            env = lfo(d, cyc, 0, 1) ** 2
+            for det in (-.0025, .0, .003): b[c] += g * env * tone(d, f * (1 + det * (1 if c else -1)))
+    return b + .08 * np.stack([noise(d, lambda f: band(f, 1500, .9)) * lfo(d, 4, .1, 1) for _ in range(2)])
 
 # ---------- Bruitages ----------
 def modal(d, f0, ratios, decay, damp=1., hit=.004, hard=6000, body=.5):
@@ -119,7 +119,19 @@ pl = sweep(2.8, 5200, 170, env); pl = norm(pl, .8); bb = norm(bubbles(2.1, 80, 1
 pl[int(.18 * SR):int(.18 * SR) + len(bb)] += bb[:len(pl) - int(.18 * SR)]; pl += .75 * np.sin(2 * np.pi * np.cumsum(34 + 60 * np.exp(-t * 7)) / SR) * np.exp(-t * 3)
 add('plunge', [fade(pl, .004, .4)], .95)
 add('rise', [fade(sweep(2.2, 200, 4200, lambda t: t ** 1.6 * np.exp(-np.maximum(t - .72, 0) * 13)), .05, .2)], .6)
-add('crumble', [fade(crackle(1.5, 420, 1100, 7200, 330) + .15 * hp(rng.standard_normal(int(1.5 * SR)), 2500) * np.exp(-T(1.5) * 3.4), .002, .2) for _ in range(2)], .45)
+def felt(f=293.66, d=4.2):
+    """Une note de piano feutré : le marteau est mou, les aigus s'éteignent vite."""
+    t = T(d); x = np.zeros_like(t)
+    for h, a, dec in ((1, 1, 1.0), (2.003, .32, 1.9), (3.01, .11, 3.2), (4.03, .04, 5)):
+        for det in (-.0001, .00015): x += a * np.sin(2 * np.pi * f * h * (1 + det) * t) * np.exp(-t * dec)
+    thump = lp(rng.standard_normal(len(t)) * np.exp(-t * 60), 320)
+    return fade((x * (1 - np.exp(-t * 170)) + .35 * thump / np.abs(thump).max()), .003, .8)
+add('felt', [felt()], .6)
+def breath(d=3.2):
+    """Un objet qui s'en va en poussière : un souffle qui descend et se perd."""
+    env = lambda u: (1 - np.exp(-u * 11)) * np.exp(-u * 3.4)
+    return fade(lp(sweep(d, 1500, 240, env, 1.5), 2600), .03, .8)
+add('breath', [breath(), breath(3.6)], .5)
 t = T(3.4); sw = sum(np.sin(2 * np.pi * f * t + i) * a for i, (f, a) in enumerate(((73.42, 1), (110, .7), (146.83, .5), (220, .22), (329.63, .1))))
 add('swell', [fade(sw * (1 - np.exp(-t * 7)) * np.exp(-t * 1.5), .01, .5)], .6)
 add('tick', [modal(.05, f, (1, 2.7), 150, .5, .001, 7000, .5) for f in (1250, 1450, 1650)], .3)
@@ -128,7 +140,7 @@ add('button', [modal(.14, 520, (1, 2.01), 40, .6, .002, 3000, .25)], .4)
 def write(name, x, rate, ch):
     x = np.atleast_2d(x); raw = (np.clip(x, -1, 1).T * 32767).astype('<i2').tobytes()
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-b:a', rate, os.path.join(OUT, name + '.mp3')], input=raw, check=True)
-for name, f, rms, rate in (('deep', deep, .16, '80k'), ('pad', pad, .13, '80k'), ('wind', wind, .13, '64k'), ('dust', dust, .035, '80k')):
+for name, f, rms, rate in (('deep', deep, .16, '80k'), ('pad', pad, .13, '80k'), ('wind', wind, .13, '64k'), ('dust', dust, .09, '80k')):
     x = f(); x = x / x.std() * rms; m = np.abs(x).max()
     if m > .95: x = np.tanh(x / .95 * 1.1) * .86
     k = SR // 2; x = np.concatenate([x[:, -k:], x, x[:, :k]], 1)   # une demi-seconde de marge de chaque côté pour boucler sans clic

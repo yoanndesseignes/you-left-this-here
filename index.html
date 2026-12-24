@@ -72,10 +72,10 @@
     <section class="act" id="hundred" style="--h:560">
       <div class="pin">
         <div class="steps side" id="hundred-steps">
-          <div class="step"><h2 class="big">Picture 100 pieces of plastic</h2><p>They stand for everything the world threw away between 1950 and 2015. Scroll to see what happened to them.<a class="ref" data-src="geyer"></a></p></div>
-          <div class="step"><h2 class="big">9 were recycled</h2><p>That’s all we managed to turn into something else.</p></div>
-          <div class="step"><h2 class="big">12 were burned</h2><p>They went to the incinerator with the rest of the rubbish.</p></div>
-          <div class="step"><h2 class="big">79 are still here</h2><p>They’re sitting in landfills, or lying loose in nature.<a class="ref" data-src="geyer"></a></p></div>
+          <div class="step"><h2 class="big">Picture 100 pieces of plastic</h2><p>They stand for all the plastic waste the world produced between 1950 and 2015. Here’s what became of it.<a class="ref" data-src="geyer"></a></p></div>
+          <div class="step"><h2 class="big">9 were recycled</h2><p>Only 9 were used to make something new.</p></div>
+          <div class="step"><h2 class="big">12 were burned</h2><p>They ended up in an incinerator.</p></div>
+          <div class="step"><h2 class="big">79 are still here</h2><p>They’re buried in landfills or scattered in nature.<a class="ref" data-src="geyer"></a></p></div>
         </div>
       </div>
     </section>
@@ -83,9 +83,9 @@
     <section class="act" id="dive" style="--h:480">
       <div class="pin">
         <div class="steps side" id="dive-steps">
-          <div class="step"><h2 class="big">This is just what floats</h2><p>About 2.3 million tonnes of plastic drift on the surface. It takes us sixteen months to add that much again.<a class="ref" data-src="eriksen owidInput"></a></p></div>
+          <div class="step"><h2 class="big">This is just what floats</h2><p>About 2.3 million tonnes of plastic drift on the surface. At today’s rate, we add that much again every sixteen months.<a class="ref" data-src="eriksen owidInput"></a></p></div>
           <div class="step"><h2 class="big">Where did the rest go?</h2><p>Some of it sinks. Some washes back onto beaches, and some ends up inside animals. Nobody knows yet where the rest is.<a class="ref" data-src="owid"></a></p></div>
-          <div class="step"><h2 class="big">11&nbsp;km down</h2><p>This is the Mariana Trench, the deepest place in the ocean. Researchers found a plastic bag here.<a class="ref" data-src="undpTrench"></a></p></div>
+          <div class="step"><h2 class="big">11&nbsp;km down</h2><p>This is the Mariana Trench, the deepest place in the ocean. Even here, researchers found a plastic bag.<a class="ref" data-src="undpTrench"></a></p></div>
         </div>
       </div>
     </section>
@@ -102,7 +102,7 @@
     <section class="act" id="pieces" style="--h:380">
       <div class="pin">
         <div class="steps side" id="pieces-steps">
-          <div class="step"><h2 class="big">Plastic crumbles</h2><p>Sun and waves break it into smaller and smaller pieces, until nobody can pick them up.</p></div>
+          <div class="step"><h2 class="big">Plastic falls apart</h2><p>Sun and waves break it into smaller and smaller pieces, until they’re impossible to pick up.</p></div>
           <div class="step wide"><h2 class="huge">171,000,000,000,000</h2><p>That’s how many pieces of plastic were floating on the ocean in 2019. It comes to more than 20,000 for every person on Earth.<a class="ref" data-src="eriksen"></a></p></div>
         </div>
       </div>
@@ -121,24 +121,24 @@
   <footer id="end">
     <canvas id="swell" aria-hidden="true"></canvas>
     <section id="moves">
-      <h2 class="big">What now?</h2>
-      <dl>
-        <div><dt>Refill your bottle</dt><dd>A million plastic bottles are sold every minute. Each time you refill your own, that’s one less.<a class="ref" data-src="undp"></a></dd></div>
-        <div><dt>Pick up what you find</dt><dd>Bring a bag next time you go to the beach. Since 1986, nearly 20 million volunteers have cleared 184,000 tonnes of rubbish from beaches and waterways.<a class="ref" data-src="iccPounds"></a></dd></div>
-        <div><dt>Make brands pay</dt><dd>In some countries, brands already have to pay for the waste their packaging creates. Ask the people you vote for where they stand.</dd></div>
-        <div><dt>Follow the treaty</dt><dd>In 2022, the countries of the UN agreed to write a treaty against plastic pollution. They’re still negotiating it.<a class="ref" data-src="treaty"></a></dd></div>
-      </dl>
+      <div id="moves-head">
+        <h2 class="big">What now?</h2>
+        <p>Here are nine things anyone can do. Pick one or two and start with those.</p>
+        <p id="tally" role="status"></p>
+      </div>
+      <div id="actions"></div>
     </section>
     <div id="deep">
       <section id="sources">
         <h2>Sources</h2>
-        <p id="sources-note">Nobody can weigh what’s in the ocean, so most of these figures are estimates. You may have read 8 million tonnes a year: that was a 2015 figure, and newer studies put it lower.<a class="ref" data-src="owidInput"></a> For the floating pieces, researchers give a range of 82 to 358 trillion.<a class="ref" data-src="eriksen"></a></p>
+        <p id="sources-note">Nobody can weigh all the plastic in the ocean, so most of these figures are estimates. The often-quoted figure of 8 million tonnes a year dates from 2015. Newer studies put it lower.<a class="ref" data-src="owidInput"></a> As for the floating pieces, researchers put them somewhere between 82 and 358 trillion.<a class="ref" data-src="eriksen"></a></p>
         <div id="source-list"></div>
       </section>
       <section id="floor">
         <canvas aria-hidden="true"></canvas>
         <h2 class="huge"><span id="total">0</span> kg</h2>
-        <p>of plastic ended up in the ocean while you were here. Each object falling now is another 50 kg.</p>
+        <p>of plastic ended up in the ocean while you were here. Each object that falls stands for another 50 kg.</p>
+        <p id="tally-end"></p>
         <div id="leave">
           <button type="button" id="share" aria-live="polite">Share this</button>
           <a href="#top">Back to the surface</a>
