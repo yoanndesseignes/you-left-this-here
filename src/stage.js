@@ -79,7 +79,9 @@ function dust(parts, stand, count, seedNumber) {
 
 /** Ce qui se joue devant la caméra : le sac, la frise, les particules, l'inventaire. */
 export class Stage {
-  constructor({ points }) {
+  /** detail : 'hi' ou 'mid', la finesse des modèles vus de près. */
+  constructor({ points, detail }) {
+    this.detail = detail; this.slots = []; this.room = null;
     this.group = new THREE.Group();
     this.pointCount = points;
     this.decay = [];
@@ -97,14 +99,10 @@ export class Stage {
   }
 
   /** Place d'un objet dans la frise des années. */
-  slot(i) {
-    const cols = this.portrait ? 3 : 6, cell = this.w / cols, row = Math.floor(i / cols);
-    return {
-      x: ((i % cols) + 0.5) * cell - this.w / 2,
-      y: (this.portrait ? 0.08 - row * 0.285 : -0.13) * this.h,
-      size: Math.min(cell * 0.8, this.h * (this.portrait ? 0.19 : 0.36)),
-    };
-  }
+  slot(i) { return this.slots[i]; }
+
+  /** Convertit une boîte à l'écran (centre et taille, en pixels) dans l'unité de la scène. */
+  place({ x, y, size }, W, H) { const k = this.h / H; return { x: (x - W / 2) * k, y: (H / 2 - y) * k, size: size * k }; }
 
   async loadLate() {
     if (this.late) return this.late;
@@ -115,7 +113,7 @@ export class Stage {
   }
 
   async loadDecay(d, i) {
-    const { parts } = await loadModel(d.model, 'hi');
+    const { parts } = await loadModel(d.model, this.detail);
     const gone = { value: 0 };
     const pivot = new THREE.Group(), body = new THREE.Group();
     parts.forEach((p) => body.add(new THREE.Mesh(p.geometry, dissolving(p.material, gone))));
@@ -134,7 +132,7 @@ export class Stage {
   }
 
   async loadPoints() {
-    const { parts } = await loadModel('plastic_bottle_1', 'hi');
+    const { parts } = await loadModel('plastic_bottle_1', this.detail);
     this.points = dust(parts, [-Math.PI / 2, 0, 0], this.pointCount, 3);
     this.group.add(this.points);
   }
@@ -143,7 +141,7 @@ export class Stage {
     this.item = index;
     const spec = ITEMS[index];
     const token = (this.token = Symbol());
-    const { parts } = await loadModel(spec.model, 'hi');
+    const { parts } = await loadModel(spec.model, this.detail);
     if (this.token !== token) return;
     this.showcase.clear();
     const body = new THREE.Group();
@@ -212,9 +210,12 @@ export class Stage {
       if (!still && !this.held) this.spin += dt * 0.25;
       this.spin += this.spinV * dt; this.spinV *= Math.exp(-dt * 3);
       const enter = ease(clamp01((t - 5.85) / 0.13));
-      this.showcase.position.set(this.portrait ? 0 : this.w * 0.09, ((this.portrait ? 0.06 : -0.03) - (1 - enter) * 1.1) * this.h, -DIST);
+      // L'objet occupe la place que lui laissent les textes ; quand elle change, il glisse.
+      const at = (this.at ??= { ...this.room }), k = 1 - Math.exp(-dt * 9);
+      for (const key in at) at[key] += (this.room[key] - at[key]) * k;
+      this.showcase.position.set(at.x, at.y - (1 - enter) * 1.1 * this.h, -DIST);
       this.showcase.rotation.set(this.pitch, this.spin + (1 - this.swap) * 1.6, 0);
-      this.showcase.scale.setScalar(Math.max(0.001, Math.min(this.h * 0.68, this.w * (this.portrait ? 0.7 : 0.42)) * (0.55 + 0.45 * this.swap)));
+      this.showcase.scale.setScalar(Math.max(0.001, at.size * (0.55 + 0.45 * this.swap)));
     }
   }
 }

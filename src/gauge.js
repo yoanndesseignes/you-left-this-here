@@ -6,16 +6,27 @@ export class Gauge {
   constructor(el, stops) {
     this.el = el; this.stops = stops;
     el.innerHTML = '<ol></ol><i><b></b></i>';
-    this.list = el.querySelector('ol'); this.mark = el.querySelector('i'); this.text = el.querySelector('b');
+    const ol = el.querySelector('ol'); this.mark = el.querySelector('i'); this.text = el.querySelector('b');
     this.links = stops.map(([name, where]) => {
       const li = document.createElement('li'), button = document.createElement('button');
       button.type = 'button'; button.append(document.createElement('span'));
       button.addEventListener('click', () => scrollTo({ top: where(), behavior: 'instant' }));
-      li.append(button); this.list.append(li);
+      li.append(button); ol.append(li);
       return { li, button, name, where };
     });
     const names = () => this.links.forEach((l) => { l.button.firstChild.textContent = t(l.name); });
     names(); onLang(() => { names(); this.depth = undefined; });
+  }
+
+  /** Le même sommaire, en grand, pour le menu du téléphone. */
+  list(ol, close) {
+    const buttons = this.stops.map(([, where]) => {
+      const li = document.createElement('li'), b = document.createElement('button');
+      b.type = 'button'; b.addEventListener('click', () => { close(); scrollTo({ top: where(), behavior: 'instant' }); });
+      li.append(b); ol.append(li); return b;
+    });
+    const names = () => buttons.forEach((b, i) => { b.textContent = t(this.stops[i][0]); });
+    names(); onLang(names);
   }
 
   measure() {

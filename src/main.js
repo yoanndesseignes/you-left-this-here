@@ -8,6 +8,7 @@ import { skyLight } from './light.js';
 import { Stage } from './stage.js';
 import { loader } from './loader.js';
 import { Swell } from './swell.js';
+import { track as count } from './stats.js';
 import { Title } from './title.js';
 import { Floor } from './floor.js';
 import { Gauge } from './gauge.js';
@@ -19,7 +20,8 @@ const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const root = document.documentElement;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const small = matchMedia('(max-width: 760px)').matches;
+const small = matchMedia('(max-width: 760px), (max-height: 500px)').matches;
+const narrow = matchMedia('(max-width: 760px)');
 
 /* ---------- Contenu ---------- */
 
@@ -53,24 +55,30 @@ function tally() {
   const n = doing.size, text = n ? tr(n === 1 ? 'You picked 1 thing to do.' : 'You picked {n} things to do.').replace('{n}', n) : '';
   $('#tally').textContent = text; $('#tally-end').textContent = text;
 }
+const open = new Set([GROUPS[0].actions[0].id]); // sur téléphone, les gestes sont repliés sauf le premier
 function actions() {
+  const fold = narrow.matches;
   $('#actions').innerHTML = GROUPS.map((g) => `<section><h3>${g[lang]}</h3><ul>${g.actions.map((a) => {
-    const c = a[lang], on = doing.has(a.id);
-    return `<li data-id="${a.id}"${on ? ' class="on"' : ''}><span class="thing" aria-hidden="true"><i style="background-position:${(a.cell % 10) / 9 * 100}% ${Math.floor(a.cell / 10) / 3 * 100}%"></i><svg viewBox="0 0 40 40"><path d="M9 21.5l7.5 7.5L31 12"/></svg></span><div><h4>${c.title}</h4><p>${c.text}${c.src.length ? `<span class="ref">${refs(c.src)}</span>` : ''}</p><div class="do"><button type="button" class="pick" aria-pressed="${on}">${tr(on ? 'I’m doing it' : 'I’ll do it')}</button>${
+    const c = a[lang], on = doing.has(a.id), shown = !fold || open.has(a.id);
+    return `<li data-id="${a.id}" class="${on ? 'on' : ''}"><span class="thing" aria-hidden="true"><i style="background-position:${(a.cell % 10) / 9 * 100}% ${Math.floor(a.cell / 10) / 3 * 100}%"></i><svg viewBox="0 0 40 40"><path d="M9 21.5l7.5 7.5L31 12"/></svg></span><h4>${fold ? `<button type="button" class="fold" aria-expanded="${shown}">${c.title}</button>` : c.title}</h4><div class="more"${shown ? '' : ' hidden'}><p>${c.text}${c.src.length ? `<span class="ref">${refs(c.src)}</span>` : ''}</p><div class="do"><button type="button" class="pick" aria-pressed="${on}">${tr(on ? 'I’m doing it' : 'I’ll do it')}</button>${
       c.link ? `<a href="${c.link[1]}" target="_blank" rel="noopener">${c.link[0]}</a>` : ''}${c.copy ? `<button type="button" class="copy">${c.copy[0]}</button>` : ''}${c.share ? `<button type="button" class="send">${c.share}</button>` : ''}</div></div></li>`;
   }).join('')}</ul></section>`).join('');
   tally();
 }
-actions(); onLang(actions);
+actions(); onLang(actions); narrow.addEventListener('change', actions);
 $('#actions').addEventListener('click', async (e) => {
   const button = e.target.closest('button'), li = e.target.closest('li');
   if (!button) return;
   const id = li.dataset.id, c = GROUPS.flatMap((g) => g.actions).find((a) => a.id === id)[lang];
-  if (button.matches('.pick')) {
+  if (button.matches('.fold')) {
+    const show = !open.has(id);
+    if (show) open.add(id); else open.delete(id);
+    button.setAttribute('aria-expanded', show); li.querySelector('.more').hidden = !show;
+  } else if (button.matches('.pick')) {
     const on = !doing.has(id);
     if (on) { doing.add(id); chime(doing.size); } else doing.delete(id);
     li.classList.toggle('on', on); button.setAttribute('aria-pressed', on); button.textContent = tr(on ? 'I’m doing it' : 'I’ll do it');
-    kept.write([...doing]); tally();
+    kept.write([...doing]); tally(); if (on) count(`geste-${id}`);
   } else if (button.matches('.copy')) {
     if (await copy(c.copy[1])) { button.textContent = tr('Message copied'); setTimeout(() => { button.textContent = c.copy[0]; }, 2600); }
   } else $('#share').click();
@@ -106,7 +114,7 @@ function start() {
   const ocean = new Ocean(small ? 130 : 200);
   const title = new Title();
   const field = new Field(small ? 0.62 : 1, innerWidth < innerHeight);
-  const stage = new Stage({ points: small ? 16000 : 42000 });
+  const stage = new Stage({ points: small ? 16000 : 42000, detail: small ? 'mid' : 'hi' });
   const level = new Level(), swell = new Swell($('#swell')), floor = new Floor($('#floor canvas'), land);
   scene.add(level.mesh, ocean.mesh, title.mesh, field.group, stage.group);
   ocean.uniforms.uText.value = title.texture; ocean.uniforms.uCenter.value = END;
@@ -129,7 +137,7 @@ function start() {
       // À côté de l'objet, du côté où il y a de la place. Sur mobile, le CSS le pose en bas.
       const p = this.locate(), w = this.el.offsetWidth, h = this.el.offsetHeight, gap = 90;
       const left = p.x + gap + w < W - 20 ? p.x + gap : p.x - gap - w > 20 ? p.x - gap - w : W - w - 20;
-      this.x = left; this.y = Math.max(64, Math.min(H - h - 20, p.y - h * 0.6));
+      this.x = left; this.y = Math.max(H < 500 ? 12 : 64, Math.min(H - h - (H < 500 ? 12 : 20), p.y - h * 0.6));
       this.el.style.setProperty('--x', `${left}px`); this.el.style.setProperty('--y', `${this.y}px`);
       this.w = w; this.h = h;
     },
@@ -171,8 +179,42 @@ function start() {
     acts.forEach((a, i) => { tops[i] = a.offsetTop; heights[i] = a.offsetHeight; });
     gauge.measure();
   }
+  let grid0 = { height: 26, shift: 0 };
+  /** Les textes d'abord : on mesure la place qu'ils laissent, et les objets 3D s'y rangent. */
+  function layout() {
+    const short = H < 500 && !portrait;
+    // Les 100 objets : entre le menu et le titre en portrait, à droite du texte sinon.
+    const top = portrait || short ? 56 : 0, bottom = portrait ? $('#hundred .step').offsetTop - 18 : short ? H - 14 : H;
+    const side = portrait ? Math.min(bottom - top, W * 0.8) : Math.min(short ? bottom - top : H - 116, W * 0.452);
+    grid0 = { height: 21.2 * H / side, shift: (top + bottom) / H - 1 };
+    // Les années : sous le grand chiffre, au-dessus de la note, chaque nom juste sous son objet.
+    yearEl.textContent ||= START_YEAR; // vide, il n'aurait pas de hauteur
+    const year = yearEl, from = year.offsetTop + year.offsetHeight + 6, to = $('#years-note').offsetTop - 10;
+    const cols = portrait ? 3 : 6, rows = DECAY.length / cols, cell = W / cols, row = (to - from) / rows;
+    decayEls.forEach((li) => { li.style.width = `${cell - 8}px`; });
+    const label = Math.max(...decayEls.map((li) => li.offsetHeight)) + 8;
+    const size = Math.max(24, Math.min(cell * 0.8, row - label - 6));
+    stage.slots = decayEls.map((li, i) => {
+      const x = ((i % cols) + 0.5) * cell, y = from + Math.floor(i / cols) * row + (row - label) / 2;
+      li.style.left = `${x}px`; li.style.top = `${y + size / 2 + 8}px`;
+      return stage.place({ x, y, size }, W, H);
+    });
+    showroom();
+  }
+  /** L'inventaire : entre le nom de l'objet et son chiffre, dont la hauteur change avec le texte. */
+  function showroom() {
+    const name = $('#inv-name'), fact = $('#inv-fact'), short = H < 500 && !portrait;
+    if (portrait) {
+      const a = name.offsetTop + name.offsetHeight + 8, b = fact.offsetTop - 14;
+      stage.room = stage.place({ x: W / 2, y: (a + b) / 2, size: Math.max(90, Math.min(W * 0.72, b - a)) }, W, H);
+    } else if (short) stage.room = stage.place({ x: W * 0.7, y: (52 + H - 62) / 2, size: H - 120 }, W, H);
+    else stage.room = stage.place({ x: W * 0.59, y: H * 0.53, size: Math.min(H * 0.68, W * 0.42) }, W, H);
+  }
   function resize() {
-    W = innerWidth; H = innerHeight; portrait = W / H < 1;
+    // Sur mobile, la barre d'adresse va et vient : on se cale sur la toile, dont la hauteur ne bouge pas.
+    const w = innerWidth, h = coarse ? renderer.domElement.clientHeight : innerHeight;
+    if (w === W && h === H) { measure(); return; }
+    W = w; H = h; portrait = W / H < 1;
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
     camera.aspect = W / H;
     title.draw(portrait);
@@ -183,7 +225,8 @@ function start() {
     ocean.uniforms.uRect.value.set(0, 0, tw, tw * title.ratio);
     swell.resize(Math.min(devicePixelRatio, 2)); floor.resize(Math.min(devicePixelRatio, 2));
     card.close();
-    measure();
+    stage.fit(camera, portrait);
+    measure(); layout();
   }
 
   /* Défilement : natif, seulement amorti. Indépendant du nombre d'images par seconde. */
@@ -235,7 +278,7 @@ function start() {
     if (Math.abs(scrollY - y) < 0.3) y = scrollY;
 
     const next = Math.floor(timeline(scrollY + H * 0.3));
-    if (next !== act) { act = next; document.body.dataset.act = act; }
+    if (next !== act) { act = next; document.body.dataset.act = act; count(`chapitre-${act}`); }
 
     const end = tops.at(-1) + heights.at(-1);
     document.body.classList.toggle('light', timeline(y) > 5.9 && scrollY < end - 40);
@@ -250,7 +293,7 @@ function start() {
 
     /* Caméra : hauteur, recul, inclinaison, décentrage de l'objectif */
     // Un seul mouvement d'un bout à l'autre : on avance, on s'élève, puis on ne fait plus que descendre.
-    const gridH = portrait ? 51 : 26 * Math.max(1, 1.75 / camera.aspect); // toute la grille tient à droite du texte
+    const gridH = grid0.height;
     // D'abord on avance entre les déchets, le titre recule d'autant ; ensuite seulement on s'élève.
     const sail = range(t, 0.03, 0.74);
     const sailZ = START + (END - START) * sail;
@@ -264,7 +307,7 @@ function start() {
     camera.updateProjectionMatrix();
     const shift = track(t, [[1.7, 0], [2.12, 1], [2.93, 1], [3.14, 0]]);
     camera.projectionMatrix.elements[8] = portrait ? 0 : -0.42 * shift;
-    camera.projectionMatrix.elements[9] = portrait ? -0.3 * shift : 0;
+    camera.projectionMatrix.elements[9] = grid0.shift * shift;
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
 
@@ -368,7 +411,7 @@ function start() {
   }, { passive: true });
   document.addEventListener('pointerleave', () => { mouse = null; });
   addEventListener('click', (e) => {
-    if (e.target.closest('a, button, #card, footer')) return;
+    if (e.target.closest('a, button, #card, footer, dialog')) return;
     const at = new THREE.Vector2((e.clientX / W) * 2 - 1, 1 - (e.clientY / H) * 2);
     ray.setFromCamera(at, camera);
     const found = canPick ? field.pick(ray.ray, far) ?? (coarse ? field.pick(ray.ray, far, 0.7) : null) : null;
@@ -376,6 +419,12 @@ function start() {
   });
   const goInventory = () => scrollTo({ top: tops[6] + heights[6] * 0.12, behavior: 'instant' });
   $('a[href="#inventory"]').addEventListener('click', (e) => { e.preventDefault(); goInventory(); });
+
+  $('header a[href="#moves"]').addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: $('#moves').getBoundingClientRect().top + scrollY - 24, behavior: 'instant' }); });
+  const panel = $('#panel');
+  gauge.list(panel.querySelector('ol'), () => panel.close());
+  $('#menu').addEventListener('click', () => panel.showModal());
+  $('#panel-close').addEventListener('click', () => panel.close());
 
   /* Inventaire */
   const buttons = $$('#inv-list button');
@@ -385,12 +434,13 @@ function start() {
     $('#inv-name').textContent = tr(i.name);
     $('#inv-figure').textContent = tr(i.figure);
     $('#inv-text').innerHTML = `${tr(i.text)}<span class="ref">${refs([i.source])}</span>`;
+    if (H) showroom();
   }
   function select(n) {
     n = chosen = (n + ITEMS.length) % ITEMS.length;
     describe();
     buttons.forEach((b, k) => b.setAttribute('aria-current', k === n));
-    if (small && act === 6) buttons[n].scrollIntoView({ inline: 'center', block: 'nearest' });
+    if (act === 6 && $('#inv-list').scrollWidth > W) buttons[n].scrollIntoView({ inline: 'center', block: 'nearest' });
     return stage.show(n);
   }
   $('#inv-list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { select(+b.dataset.n); touch(ITEMS[chosen].id, 0, true); } });
@@ -418,14 +468,15 @@ function start() {
   };
   sound.addEventListener('click', () => setSound(sound.getAttribute('aria-pressed') !== 'true'));
 
-  addEventListener('click', (e) => { if (e.target.closest('a, button, summary') && !e.target.closest('#inv-list, #sound, .pick, .send')) hit('button', { gain: 0.4 }); });
+  addEventListener('click', (e) => { if (e.target.closest('a, button, summary') && !e.target.closest('#inv-list, #sound, .pick, .send, .fold')) hit('button', { gain: 0.4 }); });
 
   /* Partir : partager, ou remonter */
   const share = $('#share');
   let copied = 0;
   share.addEventListener('click', async () => {
     const text = tr('{kg} kg of plastic ended up in the ocean while I was on this site.').replace('{kg}', number(Math.floor(kg(performance.now()))));
-    const url = $('meta[property="og:url"]').content;
+    const url = $('meta[property="og:url"]').content + (lang === 'fr' ? 'fr/' : ''); // la page /fr/ donne un aperçu en français
+    count('partage');
     if (coarse && navigator.share) { navigator.share({ title: document.title, text, url }).catch(() => {}); return; }
     if (!await copy(`${text} ${url}`)) return;
     const send = $('.send'), was = send.textContent;
@@ -445,8 +496,9 @@ function start() {
     document.fonts.load("900 200px 'Mona Sans Variable'", 'YOU LEFT THIS HERE').catch(() => {}),
     field.load((p) => loader.progress(0.05 + p * 0.85)),
   ]).then(async () => {
-    resize(); stage.fit(camera, portrait);
-    addEventListener('resize', () => { resize(); stage.fit(camera, portrait); });
+    resize();
+    addEventListener('resize', resize);
+    onLang(layout);
     new ResizeObserver(measure).observe(document.body);
     await renderer.compileAsync(scene, camera);
     frame(performance.now());
@@ -454,7 +506,7 @@ function start() {
     // Les modèles détaillés arrivent pendant qu'on choisit d'entrer avec ou sans le son.
     const late = Promise.all([stage.loadLate(), select(0)]);
     late.catch(() => {});
-    await loader.done((on) => { if (on) setSound(true); });
+    await loader.done((on) => { count(on ? 'avec-son' : 'sans-son'); if (on) setSound(true); });
     renderer.setAnimationLoop(() => frame(performance.now()));
     await late;
     await renderer.compileAsync(scene, camera);

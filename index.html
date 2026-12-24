@@ -7,10 +7,14 @@
   <meta name="claude:search" content="You left this here: a scroll-driven 3D data story about plastic in the ocean. Floating debris around a giant white title on an electric blue sea sorts itself into a grid of 100 objects, sinks, dissolves over the years and breaks into particles, ending with an inventory of twelve objects to turn by hand.">
   <meta name="description" content="Scroll through the plastic we throw into the sea: how much there is, how long it stays and what becomes of it.">
   <meta name="theme-color" content="#0033bb">
+  <meta property="og:type" content="website">
   <meta property="og:title" content="You left this here">
   <meta property="og:description" content="Scroll through the plastic we throw into the sea.">
   <meta property="og:url" content="https://yoanndesseignes.github.io/you-left-this-here/">
   <meta property="og:image" content="https://yoanndesseignes.github.io/you-left-this-here/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="en_GB">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230033bb'/%3E%3Cpath d='M0 20q8-6 16 0t16 0v12H0z' fill='%23fff'/%3E%3C/svg%3E">
 </head>
@@ -32,11 +36,18 @@
     <a class="mark" href="#top">You left this here</a>
     <nav>
       <a href="#inventory">Inventory</a>
+      <a href="#moves">What now?</a>
       <a href="#sources">Sources</a>
       <button id="sound" type="button" aria-pressed="false">Sound off</button>
       <button class="lang" type="button">FR</button>
+      <button id="menu" type="button" aria-haspopup="dialog">Menu</button>
     </nav>
   </header>
+
+  <dialog id="panel" aria-label="Menu">
+    <div><button class="lang" type="button">FR</button><button id="panel-close" type="button">Close</button></div>
+    <ol></ol>
+  </dialog>
 
   <nav id="gauge" aria-label="Chapters"></nav>
   <div id="tag" aria-hidden="true"></div>
@@ -57,7 +68,7 @@
       </div>
     </section>
 
-    <section class="act" id="tonnes" style="--h:420">
+    <section class="act" id="tonnes" style="--h:370">
       <div class="pin">
         <div class="block low">
           <h2 class="huge">1,700,000 tonnes</h2>
@@ -69,7 +80,7 @@
       </div>
     </section>
 
-    <section class="act" id="hundred" style="--h:560">
+    <section class="act" id="hundred" style="--h:450">
       <div class="pin">
         <div class="steps side" id="hundred-steps">
           <div class="step"><h2 class="big">Picture 100 pieces of plastic</h2><p>They stand for all the plastic waste the world produced between 1950 and 2015. Here’s what became of it.<a class="ref" data-src="geyer"></a></p></div>
@@ -80,7 +91,7 @@
       </div>
     </section>
 
-    <section class="act" id="dive" style="--h:480">
+    <section class="act" id="dive" style="--h:440">
       <div class="pin">
         <div class="steps side" id="dive-steps">
           <div class="step"><h2 class="big">This is just what floats</h2><p>About 2.3 million tonnes of plastic drift on the surface. At today’s rate, we add that much again every sixteen months.<a class="ref" data-src="eriksen owidInput"></a></p></div>
@@ -90,7 +101,7 @@
       </div>
     </section>
 
-    <section class="act" id="years" style="--h:620">
+    <section class="act" id="years" style="--h:480">
       <div class="pin">
         <h2 class="sr">How long it stays</h2>
         <p id="year" aria-hidden="true"></p>
@@ -99,7 +110,7 @@
       </div>
     </section>
 
-    <section class="act" id="pieces" style="--h:380">
+    <section class="act" id="pieces" style="--h:340">
       <div class="pin">
         <div class="steps side" id="pieces-steps">
           <div class="step"><h2 class="big">Plastic falls apart</h2><p>Sun and waves break it into smaller and smaller pieces, until they’re impossible to pick up.</p></div>

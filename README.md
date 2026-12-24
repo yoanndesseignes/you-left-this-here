@@ -39,3 +39,15 @@ Déposer le `.glb` avec les autres, puis :
     node scripts/optimize-models.mjs <dossier des .glb d'origine>
 
 et ajouter une ligne dans `src/data.js`.
+
+## Fréquentation
+
+`src/stats.js` est prêt pour GoatCounter (gratuit, sans cookies). Il suffit de créer un compte et de mettre son code dans `CODE`. Tant que c'est vide, rien n'est envoyé.
+
+## Changer d'adresse
+
+L'adresse du site est écrite à un seul endroit : `og:url` (et `og:image`) dans `index.html`. La page `/fr/`, qui donne un aperçu du lien en français, est fabriquée à partir de là. Si `src/stats.js` est utilisé, y remplacer aussi `.github.io` par le nouveau domaine.
+
+## Modèles allégés pour téléphone
+
+`node scripts/lighten-models.mjs` tire les versions `mid` des versions `hi`.

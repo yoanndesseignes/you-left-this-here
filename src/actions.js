@@ -37,8 +37,8 @@ export const GROUPS = [
       },
       {
         id: 'cleanup', cell: 16,
-        en: { title: 'Join a cleanup', text: 'All you need is gloves and an hour. Since 1986, nearly 20 million volunteers have cleared 184,000 tonnes of rubbish from beaches and waterways.', src: ['iccPounds'], link: ['Find a cleanup near you', 'https://retrace.surfrider.eu/en/interactive-map/'] },
-        fr: { title: 'Participez à un ramassage', text: 'Il suffit d’une paire de gants et d’une heure de libre. Depuis 1986, près de 20 millions de bénévoles ont retiré 184 000 tonnes de déchets des plages et des cours d’eau.', src: ['iccPounds'], link: ['Trouver une collecte près de chez vous', 'https://retrace.surfrider.eu/carte-interactive/'] },
+        en: { title: 'Join a cleanup', text: 'All you need is gloves and an hour. Since 1986, more than 19 million volunteers have cleared over 180,000 tonnes of rubbish from beaches and waterways.', src: ['iccPounds'], link: ['Find a cleanup near you', 'https://retrace.surfrider.eu/en/interactive-map/'] },
+        fr: { title: 'Participez à un ramassage', text: 'Il suffit d’une paire de gants et d’une heure de libre. Depuis 1986, plus de 19 millions de bénévoles ont retiré plus de 180 000 tonnes de déchets des plages et des cours d’eau.', src: ['iccPounds'], link: ['Trouver une collecte près de chez vous', 'https://retrace.surfrider.eu/carte-interactive/'] },
       },
     ],
   },

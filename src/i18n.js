@@ -157,6 +157,7 @@ const FR = {
   'Made by': 'Fait par',
   'and': 'et',
   'Chapters': 'Chapitres',
+  'Menu': 'Menu',
   'Surface': 'Surface',
   'Every year': 'Chaque année',
   '100 objects': '100 objets',

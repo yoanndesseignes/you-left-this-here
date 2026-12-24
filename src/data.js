@@ -17,7 +17,7 @@ export const SOURCES = {
   undpTrench: ['UNDP', 'World Environment Day statement, 2018', 'https://www.undp.org/node/61351', 'amount'],
   icc25: ['Ocean Conservancy', 'Cleanup report 2025, via Resource Recycling', 'https://resource-recycling.com/?p=61401', 'items'],
   iccTotals: ['Ocean Conservancy', 'Cleanup totals 1986–2021', 'https://oceanconservancy.org/news/plastic-free-july-plastic-free-beaches/', 'items'],
-  iccPounds: ['Ocean Conservancy', 'Cleanup totals, via Forbes España', 'https://forbes.es/?p=1007067', 'action'],
+  iccPounds: ['Ocean Conservancy', 'International Coastal Cleanup', 'https://oceanconservancy.org/about/partnership/international-coastal-cleanup', 'action'],
   lebreton: ['Lebreton et al.', 'Scientific Reports, 2018', 'https://www.nature.com/articles/s41598-018-22939-w', 'items'],
   lavers: ['Lavers et al.', 'Scientific Reports, 2019', 'https://www.sciencedaily.com/releases/2019/05/190516090838.htm', 'items'],
   fws: ['US Fish & Wildlife Service', 'Oceans of Trash', 'https://www.fws.gov/story/oceans-trash', 'items'],
@@ -32,7 +32,7 @@ export const SOURCES = {
   ademe: ['ADEME', 'Stop aux mégots jetés dans l’espace public', 'https://agirpourlatransition.ademe.fr/particuliers/maison/dechets/stop-megots-jetes-lespace-public', 'action'],
   leeds: ['University of Leeds', 'Quicker and cooler is best for clothes, 2020', 'https://www.leeds.ac.uk/news/article/4524/quicker_and_cooler_is_best_for_clothes', 'action'],
   pml: ['Plymouth Marine Laboratory', 'Tyre wear and microplastics, via World Economic Forum', 'https://www.weforum.org/stories/nature-and-biodiversity/tyre-wear-microplastics-pollution/', 'action'],
-  treaty: ['No Plastic Today', 'UN treaty tracker, September 2026', 'https://noplastictoday.com/policy/un-global-plastics-treaty-inc-process/', 'action'],
+  treaty: ['UN Environment Programme', 'Negotiating committee on plastic pollution', 'https://www.unep.org/inc-plastic-pollution', 'action'],
 };
 
 /** Les thèmes de la liste de sources, dans l'ordre du récit. */
