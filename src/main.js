@@ -143,10 +143,12 @@ function start() {
     },
     close() {
       if (!this.object) return;
+      const inside = this.el.contains(document.activeElement);
       this.object = null; this.el.hidden = true; this.lead.hidden = true;
+      if (inside && !browse.hidden) browse.focus({ preventScroll: true }); // au clavier, on retrouve sa place
     },
-    locate() {
-      const p = this.point.copy(this.object.pos); p.y += this.object.size * 0.2; p.project(camera);
+    locate(o = this.object) {
+      const p = this.point.copy(o.pos); p.y += o.size * 0.2; p.project(camera);
       return { x: (p.x + 1) * W / 2, y: (1 - p.y) * H / 2, behind: p.z > 1 };
     },
     /** Le trait suit l'objet qui flotte ; l'encart se ferme quand on reprend la route. */
@@ -160,12 +162,56 @@ function start() {
       this.lead.style.width = `${Math.hypot(dx, dy)}px`;
     },
   };
+  /* Au clavier : Tab mène aux objets de la mer, les flèches passent de l'un à l'autre, Entrée ouvre l'encart. */
+  const browse = $('#browse');
+  let aim = null, lastAim = null;
+  /** Les objets qu'on voit vraiment, de gauche à droite. */
+  const inSight = () => {
+    const seen = [], at = new THREE.Vector2();
+    for (const o of field.objects) {
+      if (!o.shown || o.scale < 0.1) continue;
+      const p = card.locate(o);
+      if (p.behind || p.x < W * 0.04 || p.x > W * 0.96 || p.y < 60 || p.y > H * 0.94) continue;
+      const far1 = o.pos.distanceTo(camera.position);
+      if (far1 > 34) continue;
+      ray.setFromCamera(at.set((p.x / W) * 2 - 1, 1 - (p.y / H) * 2), camera);
+      if (field.pick(ray.ray, far) === o) seen.push({ o, x: p.x, far: far1 });
+    }
+    return seen.sort((a, b) => a.far - b.far).slice(0, 14).sort((a, b) => a.x - b.x).map((s) => s.o);
+  };
+  function point(step) {
+    const list = inSight();
+    if (!list.length) { aim = null; browse.firstChild.textContent = tr('Objects in the sea'); return; }
+    const x = aim ? card.locate(aim).x : W / 2, now = list.indexOf(aim);
+    if (!step) aim = now >= 0 ? aim : list.reduce((a, b) => (Math.abs(card.locate(b).x - x) < Math.abs(card.locate(a).x - x) ? b : a));
+    else if (now >= 0) aim = list[(now + step + list.length) % list.length];
+    else aim = (step > 0 ? list.find((o) => card.locate(o).x > x) : list.findLast((o) => card.locate(o).x < x)) ?? list[step > 0 ? 0 : list.length - 1];
+    lastAim = aim;
+    const name = tr(info(aim).name);
+    browse.firstChild.textContent = tag.textContent = $('#browse-say').textContent = name;
+    if (step) hit('tick', { gain: 0.22, echo: 0.05, gap: 0.09 });
+  }
+  browse.addEventListener('focus', () => { if (lastAim?.shown) aim = lastAim; point(0); });
+  browse.addEventListener('blur', () => { aim = null; tag.classList.remove('on'); });
+  browse.addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    e.preventDefault(); card.close(); point(e.key === 'ArrowRight' ? 1 : -1);
+  });
+  browse.addEventListener('click', () => {
+    if (!aim || !aim.shown) point(0);
+    if (!aim) return;
+    const o = aim;
+    card.open(o); touch(o.spec.item);
+    $('#card button').focus({ preventScroll: true });
+  });
+
   $('#card button').addEventListener('click', () => card.close());
   addEventListener('keydown', (e) => { if (e.key === 'Escape') card.close(); });
 
   /* Taille et cadrage */
   const acts = $$('.act');
   let away; // distance entre la caméra et le titre
+  let y = scrollY; // position amortie, voir frame()
   let W, H, portrait, tops = [], heights = [];
   const maxRatio = Math.min(devicePixelRatio, small ? 1.6 : 1.75);
   let ratio = maxRatio;
@@ -179,6 +225,15 @@ function start() {
     acts.forEach((a, i) => { tops[i] = a.offsetTop; heights[i] = a.offsetHeight; });
     gauge.measure();
   }
+  /* Garder sa place quand l'écran tourne ou change de taille : on retient la scène et l'avancée dans la scène. */
+  const parts = [...acts, $('#moves'), $('#sources'), $('#floor')];
+  let place = { part: 0, at: 0 }, settling = 0;
+  const topOf = (el) => el.getBoundingClientRect().top + scrollY;
+  function remember() {
+    const from = parts.map(topOf), i = Math.max(0, from.findLastIndex((top) => scrollY >= top - 1));
+    place = { part: i, at: (scrollY - from[i]) / parts[i].offsetHeight };
+  }
+  function restore() { scrollTo({ top: topOf(parts[place.part]) + place.at * parts[place.part].offsetHeight, behavior: 'instant' }); y = scrollY; }
   let grid0 = { height: 26, shift: 0 }, foot = 0;
   /** Les textes d'abord : on mesure la place qu'ils laissent, et les objets 3D s'y rangent. */
   function layout() {
@@ -221,6 +276,8 @@ function start() {
     // Sur mobile, la barre d'adresse va et vient : on se cale sur la toile, dont la hauteur ne bouge pas.
     const w = innerWidth, h = coarse ? renderer.domElement.clientHeight : innerHeight;
     if (w === W && h === H) { measure(); return; }
+    const turned = W !== undefined && (w !== W || !coarse);
+    if (turned) settling = performance.now() + 700; // le temps que le téléphone finisse de tourner
     W = w; H = h; portrait = W / H < 1;
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
     camera.aspect = W / H;
@@ -234,10 +291,10 @@ function start() {
     card.close();
     stage.fit(camera, portrait);
     measure(); layout();
+    if (turned) restore();
   }
 
   /* Défilement : natif, seulement amorti. Indépendant du nombre d'images par seconde. */
-  let y = scrollY;
   const timeline = (py) => {
     const i = Math.max(0, tops.findLastIndex((top) => py >= top));
     return i + clamp01((py - tops[i]) / heights[i]);
@@ -284,6 +341,7 @@ function start() {
     const before = y;
     y += (scrollY - y) * (still ? 1 : 1 - Math.exp(-dt * 7));
     if (Math.abs(scrollY - y) < 0.3) y = scrollY;
+    if (now > settling && innerWidth === W) remember();
 
     const next = Math.floor(timeline(scrollY + H * 0.3));
     if (next !== act) { act = next; document.body.dataset.act = act; count(`chapitre-${act}`); }
@@ -368,16 +426,27 @@ function start() {
           if (found) { tag.textContent = tr(info(found).name); hit('tick', { gain: 0.22, pan: mouse.x * 0.7, echo: 0.05, gap: 0.09 }); }
           document.body.style.cursor = found ? 'pointer' : '';
         }
-        tag.classList.toggle('on', !!found && found !== card.object);
+        if (!aim) tag.classList.toggle('on', !!found && found !== card.object);
       } else if (hover) { hover = null; tag.classList.remove('on'); document.body.style.cursor = ''; }
       const floating = field.update({
-        time, amp, camera, hover: card.object ?? hover,
+        time, amp, camera, hover: card.object ?? aim ?? hover,
         grid, front, step: track(t, [[2.2, 0], [2.32, 1], [2.45, 1], [2.55, 2], [2.66, 2], [2.76, 3]]),
         deep: range(t, 2.95, 3.17), lift: Math.max(0, camera.position.y + 4), top: 2, bottom: -78, fade: ease(range(t, 3.52, 3.66)), tall: portrait, foot: foot * ratio,
       });
       if (floating) { u.uContact.value = field.contact.target.texture; field.contact.render(renderer); }
     }
     card.follow(canPick);
+    // L'objet choisi au clavier : son étiquette le suit ; s'il sort de l'image, on passe au plus proche.
+    const reachable = canPick && field.group.visible;
+    if (browse.hidden === reachable) browse.hidden = !reachable;
+    if (aim) {
+      const p = aim.shown && reachable ? card.locate(aim) : null;
+      if (!p || p.behind || p.x < 0 || p.x > W || p.y < 0 || p.y > H) { if (reachable) point(0); else { aim = null; tag.classList.remove('on'); } } else {
+        const flip = p.x > W - 200;
+        tag.classList.add('on');
+        tag.style.transform = `translate(${p.x + (flip ? -14 : 14)}px, ${p.y - 34}px)${flip ? ' translateX(-100%)' : ''}`;
+      }
+    }
     stage.update(t, time, dt, camera, ratio, still);
 
     if (y > end - H - 200) swell.draw(time, (y - before) / Math.max(dt, 0.001), dt);
@@ -479,7 +548,7 @@ function start() {
   };
   sound.addEventListener('click', () => setSound(sound.getAttribute('aria-pressed') !== 'true'));
 
-  addEventListener('click', (e) => { if (e.target.closest('a, button, summary') && !e.target.closest('#inv-list, #sound, .pick, .send, .fold')) hit('button', { gain: 0.4 }); });
+  addEventListener('click', (e) => { if (e.target.closest('a, button, summary') && !e.target.closest('#inv-list, #sound, .pick, .send, .fold, #browse')) hit('button', { gain: 0.4 }); });
 
   /* Partir : partager, ou remonter */
   const share = $('#share');
@@ -519,7 +588,7 @@ function start() {
     resize();
     addEventListener('resize', resize);
     onLang(layout);
-    new ResizeObserver(measure).observe(document.body);
+    new ResizeObserver(() => { measure(); if (performance.now() < settling) restore(); }).observe(document.body);
     await renderer.compileAsync(scene, camera);
     frame(performance.now());
     // Rien ne tourne derrière la page de chargement : sa fin reste fluide, même sur une machine lente.

@@ -125,6 +125,8 @@ export const FR = {
   'Sound off': 'Son coupé',
   'Close': 'Fermer',
   'Scroll': 'Faites défiler',
+  'Objects in the sea': 'Objets dans la mer',
+  'Left and right arrows to choose, Enter to open': 'Flèches gauche et droite pour choisir, Entrée pour ouvrir',
   'Click on any object': 'Cliquez sur un objet',
   'Tap any object': 'Touchez un objet',
   'The page didn’t load. Reload it to try again.':
