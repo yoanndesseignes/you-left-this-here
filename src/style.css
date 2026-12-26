@@ -103,7 +103,7 @@ main { position: relative; z-index: 1; }
 #status { position: absolute; left: var(--edge); bottom: var(--gut); font-weight: 650; background: var(--blue); padding: 8px 14px 9px; }
 #status:empty { display: none; }
 /* Au clavier : une étiquette qui n'apparaît que lorsqu'on arrive dessus avec Tab. */
-#browse { position: fixed; z-index: 4; left: var(--edge); bottom: var(--gut); padding: 8px 14px 9px; background: var(--blue); color: var(--white); font-weight: 650; text-align: left; opacity: 0; pointer-events: none; }
+#browse { position: fixed; z-index: 6; left: var(--edge); bottom: var(--gut); padding: 8px 14px 9px; background: var(--blue); color: var(--white); font-weight: 650; text-align: left; opacity: 0; pointer-events: none; }
 #browse:focus { opacity: 1; }
 body:not([data-act='0']) #browse { bottom: auto; top: 64px; } /* en bas, il y a les textes */
 #browse b { font-weight: inherit; color: var(--flash); margin-right: .8em; }
