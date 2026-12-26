@@ -227,6 +227,7 @@ function start() {
   }
   /* Garder sa place quand l'écran tourne ou change de taille : on retient la scène et l'avancée dans la scène. */
   const parts = [...acts, $('#moves'), $('#sources'), $('#floor')];
+  const CHAPTERS = ['1 Surface', '2 Chaque année', '3 100 objets', '4 La plongée', '5 Le temps', '6 Les morceaux', '7 Inventaire']; // noms dans les statistiques
   let place = { part: 0, at: 0 }, settling = 0;
   const topOf = (el) => el.getBoundingClientRect().top + scrollY;
   function remember() {
@@ -344,7 +345,8 @@ function start() {
     if (now > settling && innerWidth === W) remember();
 
     const next = Math.floor(timeline(scrollY + H * 0.3));
-    if (next !== act) { act = next; document.body.dataset.act = act; count(`chapitre-${act}`); }
+    if (next !== act) { act = next; document.body.dataset.act = act; if (act > 0 && CHAPTERS[act]) count(CHAPTERS[act]); }
+    if (y + H > topOf(parts[9]) + H * 0.4) count('9 Le fond'); else if (y > topOf(parts[7]) - H * 0.5) count('8 Et maintenant');
 
     const end = tops.at(-1) + heights.at(-1);
     document.body.classList.toggle('light', timeline(y) > 5.9 && scrollY < end - 40);
