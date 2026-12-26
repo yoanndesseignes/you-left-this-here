@@ -137,18 +137,25 @@ add('swell', [fade(sw * (1 - np.exp(-t * 7)) * np.exp(-t * 1.5), .01, .5)], .6)
 add('tick', [modal(.05, f, (1, 2.7), 150, .5, .001, 7000, .5) for f in (1250, 1450, 1650)], .3)
 add('button', [modal(.14, 520, (1, 2.01), 40, .6, .002, 3000, .25)], .4)
 
-def squeak(f, seed):
-    """Le « pouic » d'un jouet de bain : on presse, il chante en montant, puis il reprend son air."""
-    r = np.random.default_rng(seed)
-    def voice(d, line, env, air):
-        u = np.linspace(0, 1, int(d * SR)); t = T(d)[:len(u)]; u = u[:len(t)]
-        pitch = f * np.interp(u, *line) * (1 + .012 * np.sin(2 * np.pi * 31 * t)); ph = 2 * np.pi * np.cumsum(pitch) / SR
-        x = sum(a * np.sin(h * ph + h) for h, a in ((1, 1), (2, .42), (3, .2), (4, .07))) * (1 - .22 * (.5 + .5 * np.sin(2 * np.pi * 74 * t)))
-        return fade((x + air * bp(r.standard_normal(len(t)), 1800, 5200)) * np.interp(u, *env), .004, .03)
-    press = voice(.17, ((0, .18, .6, 1), (.72, 1.0, 1.3, 1.16)), ((0, .12, .7, 1), (0, 1, .8, 0)), .10)
-    back = voice(.13, ((0, .4, 1), (1.05, .92, .74)), ((0, .2, 1), (0, .42, 0)), .22)
-    return lp(np.concatenate([press, np.zeros(int(.045 * SR)), back]), 6500)
-add('squeak', [squeak(f, i) for i, f in enumerate((860, 930, 1000))], .42)
+def reed(d, pitch, body, env, seed, slope, rough, air, jitter=.006, cut=11000):
+    """Le sifflet d'un jouet : une anche riche en harmoniques, vue à travers une petite cavité.
+    pitch, env : (instants, valeurs). body : résonances [(ligne de fréquence, largeur, force)]."""
+    n = int(d * SR); u = np.linspace(0, 1, n); r = np.random.default_rng(seed); line = lambda l: np.interp(u, *l)
+    j = sosfilt(butter(2, 60, 'low', fs=SR, output='sos'), r.standard_normal(n + 4000))[4000:]; j /= np.abs(j).max() + 1e-9
+    f = np.exp(np.interp(u, pitch[0], np.log(pitch[1]))) * (1 + jitter * j); ph = 2 * np.pi * np.cumsum(f) / SR; x = np.zeros(n)
+    for k in range(1, 60):
+        q = k * f
+        if q.min() > cut: break
+        x += np.sin(k * ph + .3 * k * k) * k ** -slope * sum(g / (1 + ((q - line(l)) / w) ** 2) for l, w, g in body) * np.clip((cut - q) / 2000, 0, 1)
+    x *= 1 - rough * (.5 + .5 * np.sin(ph / 2))
+    return (x / np.abs(x).max() + air * bp(r.standard_normal(n), 1500, 7000)) * line(env)
+def squeak(k, seed):
+    """Le canard de bain : un couinement quand on appuie, un autre qui redescend quand on relâche."""
+    body = [(((0, 1), (1500, 1900)), 700, 1), (((0, 1), (3400, 3900)), 800, .7)]
+    press = reed(.15, ((0, .15, .6, 1), (k * 820, k * 1180, k * 1320, k * 1260)), body, ((0, .05, .8, 1), (0, 1, .9, 0)), seed, .35, .25, .05)
+    back = reed(.12, ((0, .3, 1), (k * 1560, k * 1500, k * 1120)), body, ((0, .1, .6, 1), (0, .6, .45, 0)), seed + 5, .5, .2, .12)
+    return fade(np.concatenate([press, np.zeros(int(.05 * SR)), back]), .002, .002)
+add('squeak', [squeak(k, i) for k, i in ((1, 1), (1.07, 2), (.95, 3))], .36)
 
 def write(name, x, rate, ch):
     x = np.atleast_2d(x); raw = (np.clip(x, -1, 1).T * 32767).astype('<i2').tobytes()
