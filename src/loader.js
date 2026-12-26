@@ -62,7 +62,12 @@ function tick(now) {
 }
 requestAnimationFrame(tick);
 
+const back = { get() { try { const v = JSON.parse(sessionStorage.getItem('reprise')); sessionStorage.removeItem('reprise'); return v; } catch { return null; } } };
+
 export const loader = {
+  /** À appeler avant un rechargement forcé : on reviendra au même endroit, sans repasser par les boutons. */
+  resume(y) { try { sessionStorage.setItem('reprise', JSON.stringify({ y })); } catch { /* navigation privée */ } },
+
   /** p : de 0 à 1, suit le chargement réel. */
   progress(p) { target = Math.max(target, Math.min(1, p)); },
 
@@ -73,6 +78,12 @@ export const loader = {
   async done(onChoice) {
     target = 1;
     await new Promise((resolve) => { full = resolve; });
+    const last = back.get();
+    if (last) {
+      this.reveal(); scrollTo({ top: last.y, behavior: 'instant' });
+      setTimeout(() => this.remove(), 800);
+      return;
+    }
     el.classList.add('choose');
     enter.focus({ preventScroll: true });
     await new Promise((resolve) => {

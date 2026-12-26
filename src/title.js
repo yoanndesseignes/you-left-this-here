@@ -16,9 +16,10 @@ export class Title {
     this.mesh.renderOrder = -1; // avant les autres objets transparents
   }
 
-  draw(portrait) {
-    const lines = portrait ? ['YOU', 'LEFT', 'THIS', 'HERE'] : ['YOU LEFT', 'THIS HERE'];
-    const W = portrait ? 1024 : 2048;
+  /** shape : largeur sur hauteur de l'écran. */
+  draw(shape) {
+    const lines = shape >= 1 ? ['YOU LEFT', 'THIS HERE'] : shape > 0.6 ? ['YOU LEFT', 'THIS', 'HERE'] : ['YOU', 'LEFT', 'THIS', 'HERE'];
+    const W = shape > 0.6 ? 2048 : 1024;
     const ctx = this.canvas.getContext('2d');
     ctx.font = FONT;
     const rows = lines.map((text) => {

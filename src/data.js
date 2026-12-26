@@ -46,6 +46,7 @@ export const THEMES = {
 /**
  * Le champ de déchets. size : plus grande dimension, en unités de scène.
  * dip : part de l'objet sous l'eau. stand : rotation qui le met debout, de face.
+ * late : posé après les autres, dans les places qui restent.
  * plastic : peut entrer dans la grille des 100 (l'étude ne porte que sur le plastique).
  */
 export const FIELD = [
@@ -53,7 +54,7 @@ export const FIELD = [
   { model: 'medium_plastic_bottle_1', size: 1.45, count: 93, dip: 0.3, lie: true, plastic: true, item: 'bottle' },
   { model: 'big_plastic_bottle_1', size: 1.6, count: 87, dip: 0.35, stand: [0, 0.5, 0], plastic: true, item: 'jerrycan' },
   { model: 'jar', size: 2.1, count: 66, dip: 0.4, plastic: true, item: 'drum' },
-  { model: 'ball', size: 1.05, count: 69, dip: 0.25, plastic: true, item: 'toy' },
+  { model: 'ball', size: 1.05, count: 69, dip: 0.25, plastic: true, item: 'ball' },
   { model: 'flip_flop', size: 1.25, count: 99, dip: 0.2, lie: true, stand: [0, 0.9, 0], plastic: true, item: 'flipflop' },
   { model: 'lighter_1', size: 1.0, count: 99, dip: 0.2, lie: true, stand: [0, 0.3, 0], plastic: true, item: 'lighter' },
   { model: 'plastic_cup', size: 1.05, count: 111, dip: 0.3, lie: true, plastic: true, item: 'cup' },
@@ -69,6 +70,7 @@ export const FIELD = [
   { model: 'baril_4', size: 2.3, count: 36, dip: 0.42, item: 'drum' },
   { model: 'baril_5', size: 2.3, count: 42, dip: 0.42, item: 'drum' },
   { model: 'container', size: 11, count: 8, dip: 0.5, item: 'container' },
+  { model: 'duck', size: 1.05, count: 46, dip: 0.22, stand: [0, -0.6, 0], plastic: true, item: 'toy', late: true },
 ];
 
 /** Combien de temps ça dure. years: Infinity = ne se dégrade pas. */
@@ -112,14 +114,16 @@ export const ITEMS = [
   { id: 'container', model: 'container', name: 'Container', figure: '1,478', yaw: 0.9, tilt: 0.25,
     text: 'containers lost at sea in 2025.', source: 'wsc',
     more: ['576', 'the year before.', 'wsc'] },
-  { id: 'toy', model: 'ball', name: 'Toy', figure: '28,800',
-    text: 'bath toys fell off a single cargo ship in January 1992. They still wash up today, and they helped oceanographers follow the currents.', source: 'ducks' },
+  { id: 'toy', model: 'duck', name: 'Rubber duck', figure: '28,800', yaw: -0.55, tilt: 0.08,
+    text: 'bath toys, ducks among them, fell off a single cargo ship in January 1992. They still wash up today, and they helped oceanographers follow the currents.', source: 'ducks' },
 ];
 
 /** Objets de la mer qui n'ont pas de page dans l'inventaire, seulement un encart. */
 export const EXTRA = [
   { id: 'jerrycan', name: 'Jerrycan', figure: '36%',
     text: 'of all plastic, textiles aside, is polyethylene. It’s the most common plastic in the world, and most jerrycans are made of it.', source: 'geyer' },
+  { id: 'ball', name: 'Football', figure: '12%',
+    text: 'of all plastic, textiles aside, is PVC. It’s often what the outside of a cheap football is made of.', source: 'geyer' },
   { id: 'battery', name: 'Car battery', figure: '50 tons',
     text: 'of rubbish, car batteries included, pulled out of San Diego Bay since 2008, along with 75 sunken boats.', source: 'sanDiego' },
 ];

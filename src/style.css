@@ -7,6 +7,7 @@
   --flash: #e4ff1a;
   --ink: var(--white);
   --gut: clamp(16px, 2.4vw, 40px);
+  --edge: max(var(--gut), env(safe-area-inset-left), env(safe-area-inset-right)); /* à gauche et à droite : jamais sous l'encoche */
   --body: clamp(18px, 1.6vw, 27px);
   font-family: 'Mona Sans Variable', 'Helvetica Neue', Arial, sans-serif;
   background: var(--blue);
@@ -33,7 +34,7 @@ html:not(.ready, .no-gl) { overflow: hidden; }
 #count b { font-weight: inherit; }
 #tide { position: absolute; left: 0; right: 0; top: calc(100% - 140px); height: calc(140px + 100vh); background: linear-gradient(transparent 139px, #031545 139px); }
 #tide canvas { display: block; width: 100%; height: 140px; }
-#loader-text { transition: opacity .3s; position: absolute; left: var(--gut); bottom: var(--gut); padding: 8px 0 9px; font-weight: 650; }
+#loader-text { transition: opacity .3s; position: absolute; left: var(--edge); bottom: var(--gut); padding: 8px 0 9px; font-weight: 650; }
 
 #enter { position: absolute; left: 50%; bottom: 19vh; transform: translate(-50%, 10px); display: flex; gap: clamp(30px, 4vw, 64px); opacity: 0; visibility: hidden; outline: 0; transition: opacity .5s, transform .9s cubic-bezier(.16, .8, .24, 1), visibility 0s .5s; }
 /* Une ligne sous chaque mot : elle vibre avec le son, elle reste plate sans. */
@@ -47,7 +48,7 @@ html:not(.ready, .no-gl) { overflow: hidden; }
 .choose #loader-text { opacity: 0; }
 
 .lang { min-width: 1.6em; text-align: right; }
-#loader .lang { position: absolute; z-index: 1; right: var(--gut); top: 18px; font-size: 16px; font-weight: 650; }
+#loader .lang { position: absolute; z-index: 1; right: var(--edge); top: 18px; font-size: 16px; font-weight: 650; }
 #loader .lang:hover { text-decoration: underline; }
 
 /* Repère de chapitres, dans la marge. */
@@ -62,7 +63,7 @@ html:not(.ready, .no-gl) { overflow: hidden; }
 #gauge button:is(:hover, :focus-visible) span { opacity: 1; }
 #gauge i { position: absolute; right: 0; width: 9px; height: 3px; margin-top: -1px; background: currentColor; pointer-events: none; font-style: normal; }
 
-header { position: fixed; z-index: 5; inset: 0 0 auto; padding: 18px var(--gut); display: flex; justify-content: space-between; align-items: baseline; font-size: clamp(16px, 1.1vw, 23px); font-weight: 650; pointer-events: none; transition: color .3s, opacity .3s, visibility 0s; }
+header { position: fixed; z-index: 5; inset: 0 0 auto; padding: 18px var(--edge); display: flex; justify-content: space-between; align-items: baseline; font-size: clamp(16px, 1.1vw, 23px); font-weight: 650; pointer-events: none; transition: color .3s, opacity .3s, visibility 0s; }
 /* Zones à toucher : au moins 44 px de haut, sans changer l'aspect. */
 header :is(a, button) { position: relative; pointer-events: auto; }
 header :is(a, button)::after, #loader .lang::after, #card button::after { content: ''; position: absolute; inset: -13px -8px; }
@@ -99,16 +100,18 @@ main { position: relative; z-index: 1; }
 .huge { font-size: 13.6vw; white-space: nowrap; margin-left: -.04em; }
 .big { line-height: .89; font-size: clamp(56px, 8.2vw, 160px); text-wrap: balance; }
 
-#status { position: absolute; left: var(--gut); bottom: var(--gut); font-weight: 650; background: var(--blue); padding: 8px 14px 9px; }
+#status { position: absolute; left: var(--edge); bottom: var(--gut); font-weight: 650; background: var(--blue); padding: 8px 14px 9px; }
 #status:empty { display: none; }
 
-.low { position: absolute; inset: auto var(--gut) var(--gut); }
+.low { position: absolute; inset: auto var(--edge) var(--gut); }
 .cols { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 20px; margin-top: 24px; }
 .cols > :first-child { grid-column: 1 / span 5; }
 .live { grid-column: 8 / span 5; justify-self: end !important; }
-.live b { font-weight: 900; font-variant-numeric: tabular-nums; color: var(--flash); }
+/* Un compteur ne tremble pas : chaque chiffre garde la même largeur. */
+.digit { display: inline-block; width: 1ch; text-align: center; }
+.live b { font-weight: 900; color: var(--flash); }
 
-.steps { position: absolute; inset: 0 var(--gut); }
+.steps { position: absolute; inset: 0 var(--edge); }
 .step { position: absolute; left: 0; bottom: var(--gut); width: min(42vw, 780px); }
 .step p { margin-top: 28px; max-width: 25em; }
 .step.wide { width: 100%; }
@@ -125,24 +128,24 @@ main { position: relative; z-index: 1; }
 #tonnes .cols > * { background: var(--blue); padding: 12px 16px 14px; }
 
 /* Années */
-#year { position: absolute; left: var(--gut); top: 72px; font-size: min(27vw, 46vh); margin-left: -.03em; }
+#year { position: absolute; left: var(--edge); top: 72px; font-size: min(27vw, 46vh); margin-left: -.03em; }
 #decay { position: absolute; inset: 0; }
 /* La place de chaque nom est calculée dans main.js, juste sous son objet. */
 html:not(.no-gl) #decay li { position: absolute; transform: translateX(-50%); }
 #decay li { text-align: center; font-weight: 650; line-height: 1.2; transition: opacity .3s; }
-#decay span { display: block; font-weight: 500; font-variant-numeric: tabular-nums; }
+#decay span { display: block; font-weight: 500; }
 #decay li.gone { opacity: .5; }
 #decay li.last span { color: var(--flash); }
-#years-note { position: absolute; left: var(--gut); bottom: var(--gut); right: var(--gut); font-size: clamp(16px, 1.25vw, 21px); }
+#years-note { position: absolute; left: var(--edge); bottom: var(--gut); right: var(--edge); font-size: clamp(16px, 1.25vw, 21px); }
 
 /* Inventaire */
 #drag { position: absolute; inset: 0; pointer-events: auto; cursor: grab; touch-action: pan-y; }
 #drag:active { cursor: grabbing; }
-#inv-name { position: absolute; left: var(--gut); top: 72px; font-size: min(17vw, 34vh); margin-left: -.04em; pointer-events: none; }
-#inv-fact { position: absolute; left: var(--gut); bottom: var(--gut); width: min(33vw, 560px); pointer-events: none; }
+#inv-name { position: absolute; left: var(--edge); top: 72px; font-size: min(17vw, 34vh); margin-left: -.04em; pointer-events: none; }
+#inv-fact { position: absolute; left: var(--edge); bottom: var(--gut); width: min(33vw, 560px); pointer-events: none; }
 #inv-fact a { pointer-events: auto; }
 #inv-figure { font-size: clamp(40px, 4.6vw, 88px); margin-bottom: 16px; }
-#inv-list { position: absolute; right: var(--gut); bottom: var(--gut); text-align: right; font-weight: 650; }
+#inv-list { position: absolute; right: var(--edge); bottom: var(--gut); text-align: right; font-weight: 650; }
 #inv-list button { padding: 3px 0; line-height: 1.25; }
 #inv-list button:hover { text-decoration: underline; text-underline-offset: .18em; }
 #inv-list button[aria-current='true'] { background: var(--blue); color: var(--white); padding-inline: 10px; margin-right: -10px; }
@@ -164,7 +167,7 @@ html:not(.no-gl) #decay li { position: absolute; transform: translateX(-50%); }
 #lead::before { content: ''; position: absolute; left: -6px; top: -5px; width: 12px; height: 12px; background: var(--flash); }
 
 /* Menu du téléphone */
-#panel { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0 var(--gut) var(--gut); border: 0; background: var(--blue); color: var(--white); overflow-y: auto; }
+#panel { width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0 var(--edge) var(--gut); border: 0; background: var(--blue); color: var(--white); overflow-y: auto; }
 #panel::backdrop { background: var(--blue); }
 #panel[open] { display: flex; flex-direction: column; }
 #panel > div { display: flex; justify-content: space-between; margin: 0 -8px; font-size: 16px; font-weight: 650; }
@@ -173,8 +176,15 @@ html:not(.no-gl) #decay li { position: absolute; transform: translateX(-50%); }
 #panel li button { display: block; width: 100%; padding: .16em 0 .2em; text-align: left; font-size: min(12.5vw, 6.2svh); font-weight: 900; font-stretch: 75%; line-height: 1; letter-spacing: -.02em; }
 #panel li button:active { color: var(--flash); }
 
+/* La 3D s'est arrêtée (téléphone qui manque de mémoire, retour d'une autre application). */
+#lost { position: fixed; z-index: 9; inset: 0; display: grid; align-content: center; justify-items: start; gap: 28px; padding: var(--gut) var(--edge); background: var(--blue); color: var(--white); }
+#lost[hidden] { display: none; }
+#lost p { max-width: 24em; }
+#lost button { padding: 6px 0; font-weight: 650; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .35em; }
+#lost button:hover { color: var(--flash); }
+
 /* Fin de page */
-footer { position: relative; z-index: 2; background: var(--blue); color: var(--white); padding: 96px var(--gut) var(--gut); }
+footer { position: relative; z-index: 2; background: var(--blue); color: var(--white); padding: 96px var(--edge) var(--gut); }
 /* La mer remonte sur la page blanche. */
 #swell { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: 140px; display: block; pointer-events: none; }
 #moves { display: grid; grid-template-columns: repeat(12, 1fr); column-gap: 20px; align-items: start; }
@@ -198,7 +208,7 @@ footer { position: relative; z-index: 2; background: var(--blue); color: var(--w
 .do > * { padding: 9px 0; font-weight: 650; text-align: left; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .35em; }
 .do > :hover, .on .pick { color: var(--flash); }
 /* On redescend : le bleu fonce jusqu'à celui des abysses, où reposent les sources. */
-#deep { margin: 0 calc(var(--gut) * -1) calc(var(--gut) * -1); padding: 22vh var(--gut) var(--gut); background: linear-gradient(in oklab, var(--blue), var(--abyss) 85vh); }
+#deep { margin: 0 calc(var(--edge) * -1) calc(var(--gut) * -1); padding: 22vh var(--edge) var(--gut); background: linear-gradient(in oklab, var(--blue), var(--abyss) 85vh); }
 #sources { scroll-margin-top: 80px; }
 #sources h2 { font-size: clamp(56px, 7.4vw, 136px); font-weight: 900; font-stretch: 75%; line-height: .84; letter-spacing: -.02em; }
 #sources-note { margin-top: 32px; max-width: 34em; }
@@ -218,10 +228,9 @@ footer { position: relative; z-index: 2; background: var(--blue); color: var(--w
 #source-list span { color: #b9c8ee; text-decoration: underline; text-decoration-color: #b9c8ee66; text-decoration-thickness: 1px; text-underline-offset: .25em; }
 #source-list a:hover :is(i, b, span), #source-list a:focus-visible :is(i, b, span) { color: var(--flash); text-decoration-color: currentColor; }
 /* Le fond : la dernière image. */
-#floor { position: relative; min-height: 100vh; min-height: 100svh; margin: 14vh calc(var(--gut) * -1) calc(var(--gut) * -1); padding: 11vh var(--gut) 38vh; overflow: hidden; }
+#floor { position: relative; min-height: 100vh; min-height: 100svh; margin: 14vh calc(var(--edge) * -1) calc(var(--gut) * -1); padding: 11vh var(--edge) 38vh; overflow: hidden; }
 #floor canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #floor > :not(canvas) { position: relative; }
-#floor .huge { font-variant-numeric: tabular-nums; }
 #floor p:not(#credits) { margin-top: clamp(24px, 3.4vw, 64px); max-width: 26em; }
 #floor #tally-end { margin-top: 14px; color: var(--flash); font-weight: 700; }
 #tally-end:empty { display: none; }
@@ -233,8 +242,8 @@ footer { position: relative; z-index: 2; background: var(--blue); color: var(--w
 
 /* Portrait : téléphone et tablette. */
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
-  #card { top: auto; bottom: 0; transform: none; width: 100%; max-height: 72svh; padding: 18px var(--gut) calc(var(--gut) + env(safe-area-inset-bottom)); }
-  #card button { right: var(--gut); }
+  #card { top: auto; bottom: 0; transform: none; width: 100%; max-height: 72svh; padding: 18px var(--edge) calc(var(--gut) + env(safe-area-inset-bottom)); }
+  #card button { right: var(--edge); }
   #lead { width: 0 !important; }
   #enter { gap: 30px; }
   .huge { font-size: 23vw; white-space: normal; }
@@ -246,9 +255,9 @@ footer { position: relative; z-index: 2; background: var(--blue); color: var(--w
   .step .huge { font-size: 11.9vw; }
   #year { font-size: min(44vw, 30svh); top: 64px; }
   #inv-name { font-size: min(23vw, 15svh); top: 60px; }
-  #inv-fact { width: auto; right: var(--gut); bottom: calc(var(--gut) + 64px); }
+  #inv-fact { width: auto; right: var(--edge); bottom: calc(var(--gut) + 64px); }
   #inv-figure { font-size: min(13vw, 8svh); margin-bottom: 8px; }
-  #inv-list { left: 0; right: 0; bottom: var(--gut); display: flex; gap: 20px; overflow-x: auto; padding: 0 var(--gut); scrollbar-width: none; pointer-events: auto; }
+  #inv-list { left: 0; right: 0; bottom: var(--gut); display: flex; gap: 20px; overflow-x: auto; padding: 0 var(--edge); scrollbar-width: none; pointer-events: auto; }
   #inv-list button { padding-block: 11px; white-space: nowrap; }
   #inv-list button[aria-current='true'] { margin-right: 0; }
   #moves { display: block; }
@@ -260,13 +269,12 @@ footer { position: relative; z-index: 2; background: var(--blue); color: var(--w
   #floor .huge { font-size: 23vw; }
   #floor p:not(#credits) { margin-top: 16px; }
   #credits { position: static; margin-top: 40px; text-align: left; }
-  #gauge { right: 5px; opacity: .8; pointer-events: none; }
-  #gauge button { visibility: hidden; }
-  #gauge button::before { visibility: visible; }
 }
 /* Téléphone : le menu passe derrière un bouton, les gestes se déplient un par un. */
 @media (max-width: 760px) {
   .act { --k: .8; }
+  #inventory { --k: 1.4; } /* le temps de feuilleter les douze objets */
+  #gauge { display: none; } /* le menu fait déjà ce travail */
   header nav { gap: 24px; }
   header nav :is(a, .lang) { display: none; }
   #menu { display: block; }
@@ -286,6 +294,7 @@ footer { position: relative; z-index: 2; background: var(--blue); color: var(--w
 /* Tablette tenue droite : des textes à sa taille, les gestes sur deux colonnes. */
 @media (min-width: 761px) and (max-aspect-ratio: 1/1) {
   :root { --body: clamp(21px, 2.7vw, 28px); --gut: 32px; }
+  #gauge button { width: 40px; }
   header { font-size: 19px; }
   #enter { gap: 56px; }
   #enter button { font-size: 21px; }
@@ -314,6 +323,8 @@ footer { position: relative; z-index: 2; background: var(--blue); color: var(--w
 @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
   :root { --body: 16px; }
   .act { --k: .9; }
+  #inventory { --k: 1.4; }
+  #gauge { display: none; }
   header { padding-block: 14px; font-size: 15px; }
   header nav { gap: 24px; }
   #enter { bottom: 8vh; }
@@ -329,7 +340,7 @@ footer { position: relative; z-index: 2; background: var(--blue); color: var(--w
   #inv-fact { width: 44vw; bottom: calc(var(--gut) + 44px); }
   #inv-figure { font-size: 10vh; margin-bottom: 6px; }
   #inv-text { font-size: 15px; line-height: 1.35; }
-  #inv-list { left: 0; right: 0; bottom: calc(var(--gut) * .5); display: flex; gap: 20px; overflow-x: auto; padding: 0 var(--gut); scrollbar-width: none; pointer-events: auto; font-size: 15px; }
+  #inv-list { left: 0; right: 0; bottom: calc(var(--gut) * .5); display: flex; gap: 20px; overflow-x: auto; padding: 0 var(--edge); scrollbar-width: none; pointer-events: auto; font-size: 15px; }
   #inv-list button { padding-block: 11px; white-space: nowrap; }
   #inv-list button[aria-current='true'] { margin-right: 0; }
   #card { width: 400px; max-height: calc(100svh - 24px); padding: 14px 18px 16px; font-size: 16px; line-height: 1.35; }
@@ -343,7 +354,7 @@ footer { position: relative; z-index: 2; background: var(--blue); color: var(--w
 
 /* Sans WebGL : le récit reste lisible, en texte. */
 .no-gl #loader, .no-gl #gl, .no-gl #drag, .no-gl #inv-list, .no-gl #status, .no-gl #year, .no-gl #menu { display: none; }
-.no-gl h1 { position: static; width: auto; height: auto; clip-path: none; padding: 80px var(--gut) 0; font-size: 18vw; line-height: .84; font-weight: 900; font-stretch: 75%; }
+.no-gl h1 { position: static; width: auto; height: auto; clip-path: none; padding: 80px var(--edge) 0; font-size: 18vw; line-height: .84; font-weight: 900; font-stretch: 75%; }
 .no-gl .act, .no-gl .pin { height: auto; position: static; }
-.no-gl .low, .no-gl .steps, .no-gl .step, .no-gl #decay, .no-gl #inv-name, .no-gl #inv-fact, .no-gl #years-note { position: static; opacity: 1; visibility: visible; margin: 40px var(--gut); width: auto; }
+.no-gl .low, .no-gl .steps, .no-gl .step, .no-gl #decay, .no-gl #inv-name, .no-gl #inv-fact, .no-gl #years-note { position: static; opacity: 1; visibility: visible; margin: 40px var(--edge); width: auto; }
 .no-gl { --ink: #fff !important; }

@@ -1,3 +1,4 @@
+import { BASE } from './i18n.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -21,7 +22,9 @@ function toFloat(attr) {
 export function loadModel(name, level = 'lo') {
   const key = `${name}.${level}`;
   if (cache.has(key)) return cache.get(key);
-  const promise = loader.loadAsync(`${import.meta.env.BASE_URL}models/${key}.glb`).then(({ scene }) => {
+  const get = () => loader.loadAsync(`${BASE}models/${key}.glb`);
+  // Une coupure passagère : on réessaie une fois.
+  const promise = get().catch(() => new Promise((r) => { setTimeout(r, 700); }).then(get)).then(({ scene }) => {
     scene.updateMatrixWorld(true);
     const parts = [];
     const box = new THREE.Box3();

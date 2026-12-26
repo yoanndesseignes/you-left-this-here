@@ -22,7 +22,7 @@ function afloat(material, u) {
       vec4 wp = modelMatrix * instanceMatrix * vec4(transformed, 1.0); vec2 wg;
       vAbove = wp.y - waveH(wp.xz, uTime, wg) * uAmp;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform vec3 uBg; uniform float uWet; varying float vDim, vAbove;`)
+      uniform vec3 uBg; uniform float uWet, uFoot; varying float vDim, vAbove;`)
       .replace('float stain =', `float line = vAbove + (grime-0.5)*0.35;
       float wet = (1.0 - smoothstep(0.02, 0.42, line)) * uWet;
       float slime = (1.0 - smoothstep(0.0, 0.2, line)) * uWet;
@@ -34,7 +34,7 @@ function afloat(material, u) {
       // La lumière du ciel n'atteint pas le bas des objets : assombri et bleui par la mer.
       .replace('#include <opaque_fragment>', `outgoingLight *= mix(vec3(1.0), vec3(0.50,0.58,0.76), (1.0 - smoothstep(-0.05, 0.75, vAbove)) * uWet);
       #include <opaque_fragment>`)
-      .replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uBg, vDim * 0.8);');
+      .replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb = mix(gl_FragColor.rgb, uBg, vDim * 0.8);\n#ifdef USE_FOG\ngl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, 0.88 * (1.0 - smoothstep(uFoot * 0.72, uFoot * 1.12 + 0.001, gl_FragCoord.y)) * step(1.0, uFoot));\n#endif');
   };
   return m;
 }
@@ -117,9 +117,12 @@ class Horizon {
           n++; break;
         }
       }
-      for (const mesh of meshes) { mesh.count = n; mesh.frustumCulled = false; this.group.add(mesh); }
+      for (const mesh of meshes) { mesh.count = mesh.userData.all = n; mesh.frustumCulled = false; this.group.add(mesh); }
     });
   }
+
+  /** Machine lente : on ne garde qu'une part des objets lointains (0 à 1). */
+  thin(part) { for (const mesh of this.group.children) mesh.count = Math.ceil(mesh.userData.all * part); }
 }
 
 /**
@@ -137,28 +140,38 @@ export class Field {
     this.uniforms = {
       uBg: { value: new THREE.Color('#0033bb').convertLinearToSRGB() },
       uTime: { value: 0 }, uAmp: { value: 1 }, uWet: { value: 1 },
+      uFoot: { value: 0 }, // téléphone, sous l'eau : hauteur du texte en pixels, où les objets s'effacent
     };
   }
 
   async load(onProgress) {
     let done = 0;
-    const load = (level) => Promise.all(FIELD.map((f) => (level === 'far' && f.model === 'net' ? Promise.resolve(null) : loadModel(f.model, level)).then((m) => { onProgress(++done / FIELD.length / 2); return m; })));
-    const [models, simple] = await Promise.all([load('lo'), load('far')]);
-    const rnd = seeded(7);
+    // Un modèle qui ne se charge pas manque à l'appel, c'est tout : la mer s'ouvre sans lui.
+    const load = (level) => Promise.all(FIELD.map((f) => (level === 'far' && f.model === 'net' ? Promise.resolve(null) : loadModel(f.model, level).catch(() => null)).then((m) => { onProgress(++done / FIELD.length / 2); return m; })));
+    const [near, simple] = await Promise.all([load('lo'), load('far')]);
+    const models = near.map((m, i) => m ?? simple[i]);
+    if (models.filter(Boolean).length < 5) throw new Error('Trop peu de modèles chargés');
+    const main = seeded(7), extra = seeded(77);
     const all = [], v = new THREE.Vector3();
 
     FIELD.forEach((spec, m) => {
-      const model = models[m];
+      const model = models[m], rnd = spec.late ? extra : main;
+      if (!model) return;
       const count = Math.max(2, Math.round(spec.count * this.density));
-      const kind = { n: 0, dim: new THREE.InstancedBufferAttribute(new Float32Array(count), 1), parts: [] };
-      for (const { geometry, material } of model.parts) {
-        const g = geometry.clone(); g.setAttribute('aDim', kind.dim);
-        const mesh = new THREE.InstancedMesh(g, afloat(material, this.uniforms), count);
-        mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-        mesh.frustumCulled = false;
-        this.group.add(mesh); kind.parts.push(mesh);
-      }
-      this.kinds.push(kind);
+      const batch = ({ parts }) => {
+        const b = { n: 0, dim: new THREE.InstancedBufferAttribute(new Float32Array(count), 1), parts: [] };
+        for (const { geometry, material } of parts) {
+          const g = geometry.clone(); g.setAttribute('aDim', b.dim);
+          const mesh = new THREE.InstancedMesh(g, afloat(material, this.uniforms), count);
+          mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          mesh.frustumCulled = false;
+          this.group.add(mesh); b.parts.push(mesh);
+        }
+        this.kinds.push(b);
+        return b;
+      };
+      // De loin, le modèle simplifié suffit : six fois moins de triangles, et on ne voit pas la différence.
+      const kind = batch(model), light = simple[m] && spec.model !== 'container' ? batch(simple[m]) : kind;
       const stand = Q().setFromEuler(new THREE.Euler(...(spec.stand ?? [0, 0.35, 0])));
       for (let i = 0; i < count; i++) {
         const tiltX = spec.lie ? Math.PI / 2 : spec.tip && rnd() < 0.7 ? 1.35 : (rnd() - 0.5) * 0.9;
@@ -176,7 +189,7 @@ export class Field {
         }
         const thick = spec.lie ? Math.min(model.size.x, model.size.z) : model.size.y;
         all.push({
-          spec, kind, i, pose, stand, size, yaw,
+          spec, kind, light, i, pose, stand, size, yaw,
           r: r * size + 0.14, top: top * size,
           wide: model.size.x * 0.5, long: (spec.lie ? model.size.y : model.size.z) * 0.5,
           lift: thick * (0.5 - spec.dip),
@@ -186,20 +199,22 @@ export class Field {
       }
     });
 
-    const pack = this.scatter(all, rnd);
+    const pack = this.scatter(all, main, extra);
     this.horizon = new Horizon(this.uniforms);
-    this.horizon.build(simple, pack, this.density < 1 ? 900 : 2300, seeded(21));
+    this.horizon.build(simple, pack, this.density < 1 ? 800 : 1500, seeded(21));
     this.group.add(this.horizon.group);
     this.contact = new Contact(this.objects.length, this.density < 1 ? 512 : 1024);
-    this.pickHundred(rnd);
-    this.sinkLayout(rnd);
+    this.pickHundred(main);
+    // Deux chutes : à droite du texte sur un écran large, au-dessus sur un écran haut.
+    this.sinkLayout(main, false); this.sinkLayout(seeded(31), true);
   }
 
   /** Les plus gros d'abord, puis les petits dans les trous. Un objet sans place n'est pas posé. */
-  scatter(all, rnd) {
+  scatter(all, main, extra) {
     const pack = new Packing(3);
-    const order = [...all].sort((a, b) => b.r - a.r);
+    const order = [...all].sort((a, b) => !!a.spec.late - !!b.spec.late || b.r - a.r);
     for (const o of order) {
+      const rnd = o.spec.late ? extra : main;
       const box = o.spec.model === 'container';
       for (let tries = 0; tries < 90; tries++) {
         let x, z;
@@ -228,37 +243,38 @@ export class Field {
     const byModel = new Map();
     for (const o of near) (byModel.get(o.spec) ?? byModel.set(o.spec, []).get(o.spec)).push(o);
     const queues = [...byModel.values()], picked = [];
-    for (let r = 0; picked.length < 100; r++) for (const q of queues) if (q[r] && picked.length < 100) picked.push(q[r]);
+    for (let r = 0; picked.length < 100 && r < 200; r++) for (const q of queues) if (q[r] && picked.length < 100) picked.push(q[r]);
     for (let i = picked.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [picked[i], picked[j]] = [picked[j], picked[i]]; }
     picked.forEach((o, i) => { o.cell = i; });
   }
 
   /** Positions sous l'eau : tout tombe à la même vitesse, donc rien ne se rattrape. */
-  sinkLayout(rnd) {
+  sinkLayout(rnd, tall) {
     const H = 80, placed = [];
-    const crowd = [...this.objects].sort((a, b) => (b.cell !== undefined) - (a.cell !== undefined) || a.delay - b.delay).slice(0, Math.round(860 * this.density));
+    const crowd = [...this.objects].sort((a, b) => (b.cell !== undefined) - (a.cell !== undefined) || a.delay - b.delay).slice(0, Math.round(860 * (tall ? 0.5 : this.density)));
     for (const o of crowd.sort((a, b) => b.size - a.size)) {
       o.sinkSize = o.size * (o.spec.model === 'container' ? 0.6 : 1);
       const r = o.sinkSize * 0.62;
       for (let tries = 0; tries < 60; tries++) {
-        const z = -7 - rnd() * 34, y = rnd() * H;
+        const z = tall ? -9 - rnd() ** 0.8 * 27 : -7 - rnd() * 34, y = rnd() * H;
         // Les objets proches restent à droite : le texte est à gauche.
-        const x = z > -24 ? 1.5 + rnd() * 23 : (rnd() * 2 - 1) * 26;
-        if (z > -10 && r > 1) continue;
+        const x = tall ? (rnd() * 2 - 1) * (0.8 - z * 0.21) : z > -24 ? 1.5 + rnd() * 23 : (rnd() * 2 - 1) * 26;
+        if (z > (tall ? -13 : -10) && r > (tall ? 0.8 : 1)) continue;
         const clash = placed.some((p) => { const dy = Math.abs(p.y - y), w = Math.min(dy, H - dy); return (p.x - x) ** 2 + (p.z - z) ** 2 + w * w < (p.r + r) ** 2; });
         if (clash) continue;
-        placed.push({ x, y, z, r }); o.deep = { x, y: y / H, z };
+        placed.push({ x, y, z, r }); o[tall ? 'deepTall' : 'deepWide'] = { x, y: y / H, z };
         break;
       }
     }
   }
 
-  /** s : { time, amp, grid, step, deep, top, bottom, fade, hover, camera } */
+  /** s : { time, amp, grid, step, deep, top, bottom, fade, hover, camera, tall, foot } */
   update(s) {
     const m = new THREE.Matrix4(), v = new THREE.Vector3(), q = Q(), one = new THREE.Vector3();
     const swell = Q(), e = new THREE.Euler(), ball = new THREE.Sphere();
     const u = this.uniforms, floating = s.grid < 1 && s.deep === 0;
-    u.uTime.value = s.time; u.uAmp.value = s.amp; u.uWet.value = floating ? 1 - clamp01(s.grid * 1.4) : 0;
+    u.uTime.value = s.time; u.uAmp.value = s.amp; u.uWet.value = floating ? 1 - clamp01(s.grid * 1.4) : 0; u.uFoot.value = s.foot * s.deep;
+    const eye = s.camera.position;
     this.frustum.setFromProjectionMatrix(m.multiplyMatrices(s.camera.projectionMatrix, s.camera.matrixWorldInverse));
     for (const k of this.kinds) k.n = 0;
     const cz = CONTACT.z.value, reach = CONTACT.size / 2 + 4;
@@ -268,7 +284,7 @@ export class Field {
 
     for (const o of this.objects) {
       const inGrid = o.cell !== undefined;
-      o.shown = false; o.scale = 0;
+      o.shown = false; o.scale = 0; o.deep = s.tall ? o.deepTall : o.deepWide;
       if (s.deep === 0 && !inGrid && s.grid >= 1) continue;
       if (s.deep > 0 && !o.deep) continue;
       if (floating && !inGrid && o.z > s.camera.position.z + 30) continue;
@@ -326,9 +342,10 @@ export class Field {
       if (!this.frustum.intersectsSphere(ball)) continue;
       o.shown = true;
       m.compose(o.pos, o.quat, one.setScalar(scale));
-      const n = o.kind.n++;
-      for (const p of o.kind.parts) p.setMatrixAt(n, m);
-      o.kind.dim.setX(n, 1 - tint);
+      const kind = s.grid === 0 && s.deep === 0 && o.pos.distanceToSquared(eye) > 46 * 46 ? o.light : o.kind;
+      const n = kind.n++;
+      for (const p of kind.parts) p.setMatrixAt(n, m);
+      kind.dim.setX(n, 1 - tint);
     }
     for (const k of this.kinds) {
       k.dim.needsUpdate = true;

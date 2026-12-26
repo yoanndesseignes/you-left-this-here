@@ -3,13 +3,14 @@
  * et des bruitages courts (public/sound/hits.mp3) déclenchés par ce qui se passe à l'écran.
  * Rien n'est chargé tant que le visiteur n'a pas choisi le son.
  */
+import { BASE } from './i18n.js';
 import { range, track } from './math.js';
 import { HITS } from './hits.js';
 
 /** Matière de chaque objet : ce qu'on entend quand on le touche ou quand il se pose. */
 const MATTER = {
   bottle: 'plastic', bag: 'soft', net: 'soft', flipflop: 'soft', lighter: 'plastic', cup: 'plastic', can: 'can', glass: 'glass',
-  tyre: 'rubber', drum: 'drum', container: 'container', toy: 'rubber', jerrycan: 'plastic', battery: 'can',
+  tyre: 'rubber', drum: 'drum', container: 'container', toy: 'rubber', ball: 'rubber', jerrycan: 'plastic', battery: 'can',
 };
 /** Volume de chaque boucle au fil de l'histoire : [moment, volume]. */
 const MIX = {
@@ -23,7 +24,7 @@ const HALF = 0.5; // marge avant et après chaque boucle
 
 let ctx, master, tone, dry, wet, rush, on = false, ready = false, hits;
 const loops = {};
-const file = async (name) => ctx.decodeAudioData(await (await fetch(`${import.meta.env.BASE_URL}sound/${name}.mp3`)).arrayBuffer());
+const file = async (name) => ctx.decodeAudioData(await (await fetch(`${BASE}sound/${name}.mp3`)).arrayBuffer());
 
 /** Les vagues ont été enregistrées d'un trait : on fond la fin dans le début pour ne plus entendre la reprise. */
 function seamless(buffer, seconds) {

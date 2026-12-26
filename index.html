@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>You left this here</title>
+  <title>You left this here: plastic in the ocean</title>
   <meta name="claude:search" content="You left this here: a scroll-driven 3D data story about plastic in the ocean. Floating debris around a giant white title on an electric blue sea sorts itself into a grid of 100 objects, sinks, dissolves over the years and breaks into particles, ending with an inventory of twelve objects to turn by hand.">
   <meta name="description" content="Scroll through the plastic we throw into the sea: how much there is, how long it stays and what becomes of it.">
   <meta name="theme-color" content="#0033bb">
   <meta property="og:type" content="website">
   <meta property="og:title" content="You left this here">
-  <meta property="og:description" content="Scroll through the plastic we throw into the sea.">
+  <meta property="og:description" content="Scroll through the plastic we throw into the sea: how much there is, how long it stays and what becomes of it.">
   <meta property="og:url" content="https://yoanndesseignes.github.io/you-left-this-here/">
   <meta property="og:image" content="https://yoanndesseignes.github.io/you-left-this-here/og.jpg">
   <meta property="og:image:width" content="1200">
@@ -48,6 +48,11 @@
     <div><button class="lang" type="button">FR</button><button id="panel-close" type="button">Close</button></div>
     <ol></ol>
   </dialog>
+
+  <div id="lost" role="alertdialog" aria-labelledby="lost-text" hidden>
+    <p id="lost-text">Your device paused the 3D view. Reload to pick up where you were.</p>
+    <button type="button">Reload</button>
+  </div>
 
   <nav id="gauge" aria-label="Chapters"></nav>
   <div id="tag" aria-hidden="true"></div>

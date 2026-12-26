@@ -1,40 +1,42 @@
-import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vite';
+import { FR, key } from './src/fr.js';
 
-/** Aperçu du lien en français : une petite page /fr/ que lisent les réseaux sociaux, et qui renvoie vers le site. */
-const french = {
-  name: 'french-preview',
-  transformIndexHtml: (html) => html.replace(/\s*<meta name="claude:search"[^>]*>/, ''),
-  generateBundle() {
-    const url = readFileSync('index.html', 'utf8').match(/og:url" content="([^"]+)"/)[1];
-    const title = 'You left this here', text = 'Faites défiler le plastique qu’on jette à la mer : combien il y en a, combien de temps il reste, ce qu’il devient.';
-    this.emitFile({
-      type: 'asset', fileName: 'fr/index.html', source: `<!doctype html>
-<html lang="fr">
-<head>
-  <meta charset="utf-8">
-  <title>${title}</title>
-  <meta name="description" content="${text}">
-  <meta property="og:type" content="website">
-  <meta property="og:locale" content="fr_FR">
-  <meta property="og:title" content="${title}">
-  <meta property="og:description" content="${text}">
-  <meta property="og:url" content="${url}fr/">
-  <meta property="og:image" content="${url}og.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
-  <script>location.replace('../?lang=fr' + location.hash)</script>
-  <noscript><meta http-equiv="refresh" content="0; url=../?lang=fr"></noscript>
-</head>
-<body><a href="../?lang=fr">${title}</a></body>
-</html>
-` });
-  },
+/** Le site en deux adresses : / en anglais, /fr/ en français. Google et les réseaux sociaux lisent chacune dans sa langue. */
+const pages = {
+  name: 'two-languages',
+  transformIndexHtml: { order: 'post', handler(html) {
+    const url = html.match(/og:url" content="([^"]+)"/)[1];
+    const links = (canonical) => `  <link rel="canonical" href="${canonical}">
+  <link rel="alternate" hreflang="en" href="${url}">
+  <link rel="alternate" hreflang="fr" href="${url}fr/">
+  <link rel="alternate" hreflang="x-default" href="${url}">
+</head>`;
+    const page = html.replace(/\s*<meta name="claude:search"[^>]*>/, '');
+    const tr = (s) => (Object.hasOwn(FR, key(s)) ? s.replace(s.trim(), () => FR[key(s)]) : s);
+    out.french = page
+      .replace('<html lang="en">', '<html lang="fr" data-base="../" data-pages>')
+      .replace(/>([^<>]+)</g, (_, s) => `>${tr(s)}<`)
+      .replace(/(content|aria-label)="([^"]+)"/g, (_, a, s) => `${a}="${tr(s)}"`)
+      .replace('en_GB', 'fr_FR')
+      .replace(`og:url" content="${url}"`, `og:url" content="${url}fr/"`)
+      .replace(/(src|href)="\.\//g, '$1="../')
+      .replace('</head>', links(`${url}fr/`));
+    out.sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${[url, `${url}fr/`].map((u) => `  <url><loc>${u}</loc><xhtml:link rel="alternate" hreflang="en" href="${url}"/><xhtml:link rel="alternate" hreflang="fr" href="${url}fr/"/></url>`).join('\n')}
+</urlset>
+`;
+    return page.replace('<html lang="en">', '<html lang="en" data-pages>').replace('</head>', links(url));
+  } },
+  generateBundle: { order: 'post', handler() {
+    this.emitFile({ type: 'asset', fileName: 'fr/index.html', source: out.french });
+    this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: out.sitemap });
+  } },
 };
+const out = {};
 
 export default defineConfig({
   base: './', // chemins relatifs : le dossier dist/ marche à n'importe quelle adresse
   build: { target: 'es2022', chunkSizeWarningLimit: 900 },
-  plugins: [french],
+  plugins: [pages],
 });

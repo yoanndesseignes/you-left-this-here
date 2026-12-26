@@ -1,3 +1,4 @@
+import { BASE } from './i18n.js';
 /** Le fond, dernière image du site : un objet s'y pose chaque fois que 50 kg de plastique de plus partent en mer. */
 const CELL = 200, COLS = 10;
 /** Vignettes de public/debris.webp, deux par modèle 3D, dans l'ordre : [largeur en pixels, matière (pour le son), rotation permise]. */
@@ -16,7 +17,7 @@ export class Floor {
   constructor(canvas, onland) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.onland = onland;
     this.pile = document.createElement('canvas'); this.pctx = this.pile.getContext('2d');
-    this.sheet = new Image(); this.sheet.src = `${import.meta.env.BASE_URL}debris.webp`;
+    this.sheet = new Image(); this.sheet.src = `${BASE}debris.webp`;
     this.count = 0; this.falling = []; this.deck = [];
   }
 

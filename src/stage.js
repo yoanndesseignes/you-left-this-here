@@ -77,6 +77,22 @@ function dust(parts, stand, count, seedNumber) {
   return points;
 }
 
+/** Place que prend un objet penché quand il tourne sur lui-même, pour une taille de 1 : hauteur et largeur. */
+function extent(object) {
+  object.updateMatrixWorld(true);
+  const v = new THREE.Vector3(), tip = 0.15; let tall = 0, broad = 0;
+  object.traverse(({ isMesh, geometry, matrixWorld }) => {
+    if (!isMesh) return;
+    const p = geometry.attributes.position;
+    for (let i = 0; i < p.count; i += 3) {
+      v.fromBufferAttribute(p, i).applyMatrix4(matrixWorld);
+      const r = Math.hypot(v.x, v.z);
+      broad = Math.max(broad, r); tall = Math.max(tall, Math.abs(v.y) * Math.cos(tip) + r * Math.sin(tip));
+    }
+  });
+  return { tall: tall * 2.08, broad: broad * 2.08 }; // un peu plus : la perspective grossit ce qui est devant
+}
+
 /** Ce qui se joue devant la caméra : le sac, la frise, les particules, l'inventaire. */
 export class Stage {
   /** detail : 'hi' ou 'mid', la finesse des modèles vus de près. */
@@ -104,16 +120,19 @@ export class Stage {
   /** Convertit une boîte à l'écran (centre et taille, en pixels) dans l'unité de la scène. */
   place({ x, y, size }, W, H) { const k = this.h / H; return { x: (x - W / 2) * k, y: (H / 2 - y) * k, size: size * k }; }
 
+  /** Le modèle détaillé, ou à défaut celui de la mer. */
+  model(name) { return loadModel(name, this.detail).catch(() => loadModel(name, 'lo')); }
+
   async loadLate() {
     if (this.late) return this.late;
-    this.late = Promise.all([
+    this.late = Promise.allSettled([ // un objet qui manque n'empêche pas les autres
       this.loadPoints(), ...DECAY.map((d, i) => this.loadDecay(d, i)),
     ]);
     return this.late;
   }
 
   async loadDecay(d, i) {
-    const { parts } = await loadModel(d.model, this.detail);
+    const { parts } = await this.model(d.model);
     const gone = { value: 0 };
     const pivot = new THREE.Group(), body = new THREE.Group();
     parts.forEach((p) => body.add(new THREE.Mesh(p.geometry, dissolving(p.material, gone))));
@@ -132,7 +151,7 @@ export class Stage {
   }
 
   async loadPoints() {
-    const { parts } = await loadModel('plastic_bottle_1', this.detail);
+    const { parts } = await this.model('plastic_bottle_1');
     this.points = dust(parts, [-Math.PI / 2, 0, 0], this.pointCount, 3);
     this.group.add(this.points);
   }
@@ -141,9 +160,11 @@ export class Stage {
     this.item = index;
     const spec = ITEMS[index];
     const token = (this.token = Symbol());
-    const { parts } = await loadModel(spec.model, this.detail);
+    const model = await this.model(spec.model).catch(() => null);
     if (this.token !== token) return;
     this.showcase.clear();
+    if (!model) return;
+    const { parts } = model;
     const body = new THREE.Group();
     parts.forEach((p) => {
       const material = spec.model === 'net' ? new THREE.MeshBasicMaterial({ color: '#0033bb', side: THREE.DoubleSide }) : weathered(p.material, 0.35);
@@ -151,6 +172,7 @@ export class Stage {
     });
     if (spec.stand) body.rotation.set(...spec.stand);
     const tilt = new THREE.Group(); tilt.rotation.z = -(spec.tilt ?? 0.12); tilt.add(body);
+    this.shape = extent(tilt); // avant de l'ajouter à la scène, qui a sa propre échelle
     this.showcase.add(tilt);
     this.spin = spec.yaw ?? 0.4; this.spinV = 0; this.pitch = 0.15; this.swap = 0;
   }

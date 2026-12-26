@@ -1,3 +1,4 @@
+import { BASE } from './i18n.js';
 /** La mer du chargement et celle de la fin : trois rangs de vaguelettes, et des déchets qui dérivent entre eux. */
 const ROWS = [
   { color: '#8fb0ff', lift: 25, drift: 34, height: 1.0, seed: 0, current: 11, scale: 0.78 },
@@ -28,7 +29,7 @@ export class Swell {
   constructor(canvas, colors) {
     this.rows = colors ? ROWS.map((row, i) => ({ ...row, color: colors[i] })) : ROWS;
     this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.force = 0;
-    this.sheet = new Image(); this.sheet.src = `${import.meta.env.BASE_URL}floaters.webp`;
+    this.sheet = new Image(); this.sheet.src = `${BASE}floaters.webp`;
   }
 
   resize(px) {

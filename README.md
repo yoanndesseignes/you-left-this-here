@@ -13,7 +13,7 @@ Double-clic sur `Lancer le site.command` (Node.js requis), ou :
 |---|---|
 | Chiffres, sources, objets, quantités, textes des encarts | `src/data.js` |
 | Textes des chapitres (anglais) | `index.html` |
-| Version française | `src/i18n.js` : un texte changé en anglais doit l'être ici aussi |
+| Version française | `src/fr.js` : un texte changé en anglais doit l'être ici aussi |
 | Gestes de « Et maintenant ? », dans les deux langues | `src/actions.js` |
 | Repère de chapitres, à droite | `src/gauge.js` |
 | Dernière image, le tas au fond | `src/floor.js`, vignettes dans `public/debris.webp` |
@@ -46,8 +46,12 @@ et ajouter une ligne dans `src/data.js`.
 
 ## Changer d'adresse
 
-L'adresse du site est écrite à un seul endroit : `og:url` (et `og:image`) dans `index.html`. La page `/fr/`, qui donne un aperçu du lien en français, est fabriquée à partir de là. Si `src/stats.js` est utilisé, y remplacer aussi `.github.io` par le nouveau domaine.
+L'adresse du site est écrite à un seul endroit : `og:url` (et `og:image`) dans `index.html`. La page française `/fr/`, le plan du site (`sitemap.xml`) et les liens entre les deux langues sont fabriqués à partir de là. Si `src/stats.js` est utilisé, y remplacer aussi `.github.io` par le nouveau domaine.
 
 ## Modèles allégés pour téléphone
 
 `node scripts/lighten-models.mjs` tire les versions `mid` des versions `hi`.
+
+## Retouches des modèles
+
+`scripts/make-duck.py` fabrique le canard. `scripts/fix-models.mjs` a effacé les marques de la tong et de la bouteille en verre, arrondi le pneu et la canette, et allégé les objets de l'horizon. À lancer une seule fois, sur des modèles fraîchement optimisés.

@@ -179,36 +179,43 @@ function start() {
     acts.forEach((a, i) => { tops[i] = a.offsetTop; heights[i] = a.offsetHeight; });
     gauge.measure();
   }
-  let grid0 = { height: 26, shift: 0 };
+  let grid0 = { height: 26, shift: 0 }, foot = 0;
   /** Les textes d'abord : on mesure la place qu'ils laissent, et les objets 3D s'y rangent. */
   function layout() {
     const short = H < 500 && !portrait;
     // Les 100 objets : entre le menu et le titre en portrait, à droite du texte sinon.
-    const top = portrait || short ? 56 : 0, bottom = portrait ? $('#hundred .step').offsetTop - 18 : short ? H - 14 : H;
+    const top = portrait ? (W > 760 ? 104 : 60) : short ? 56 : 0, bottom = portrait ? $('#hundred .step').offsetTop - 18 : short ? H - 14 : H;
     const side = portrait ? Math.min(bottom - top, W * 0.8) : Math.min(short ? bottom - top : H - 116, W * 0.452);
     grid0 = { height: 21.2 * H / side, shift: (top + bottom) / H - 1 };
     // Les années : sous le grand chiffre, au-dessus de la note, chaque nom juste sous son objet.
     yearEl.textContent ||= START_YEAR; // vide, il n'aurait pas de hauteur
     const year = yearEl, from = year.offsetTop + year.offsetHeight + 6, to = $('#years-note').offsetTop - 10;
-    const cols = portrait ? 3 : 6, rows = DECAY.length / cols, cell = W / cols, row = (to - from) / rows;
+    // Téléphone couché : on laisse la place de l'encoche.
+    const side0 = short ? Math.max(0, parseFloat(getComputedStyle($('header')).paddingLeft) - 20) : 0;
+    const cols = portrait ? 3 : 6, rows = DECAY.length / cols, cell = (W - 2 * side0) / cols, row = (to - from) / rows;
     decayEls.forEach((li) => { li.style.width = `${cell - 8}px`; });
     const label = Math.max(...decayEls.map((li) => li.offsetHeight)) + 8;
     const size = Math.max(24, Math.min(cell * 0.8, row - label - 6));
     stage.slots = decayEls.map((li, i) => {
-      const x = ((i % cols) + 0.5) * cell, y = from + Math.floor(i / cols) * row + (row - label) / 2;
+      const x = side0 + ((i % cols) + 0.5) * cell, y = from + Math.floor(i / cols) * row + (row - label) / 2;
       li.style.left = `${x}px`; li.style.top = `${y + size / 2 + 8}px`;
       return stage.place({ x, y, size }, W, H);
     });
+    // Sous l'eau, en portrait, les objets s'effacent avant d'arriver derrière le texte.
+    foot = portrait ? H - Math.min(...$$('#dive .step').map((s) => s.offsetTop)) : 0;
     showroom();
   }
   /** L'inventaire : entre le nom de l'objet et son chiffre, dont la hauteur change avec le texte. */
   function showroom() {
     const name = $('#inv-name'), fact = $('#inv-fact'), short = H < 500 && !portrait;
+    const { tall, broad } = stage.shape ?? { tall: 1.1, broad: 1.1 }; // la place que prend vraiment l'objet, penché, quand il tourne
     if (portrait) {
       const a = name.offsetTop + name.offsetHeight + 8, b = fact.offsetTop - 14;
-      stage.room = stage.place({ x: W / 2, y: (a + b) / 2, size: Math.max(90, Math.min(W * 0.72, b - a)) }, W, H);
-    } else if (short) stage.room = stage.place({ x: W * 0.7, y: (52 + H - 62) / 2, size: H - 120 }, W, H);
-    else stage.room = stage.place({ x: W * 0.59, y: H * 0.53, size: Math.min(H * 0.68, W * 0.42) }, W, H);
+      stage.room = stage.place({ x: W / 2, y: (a + b) / 2, size: Math.max(90, Math.min(W * 0.72, (W * 0.94) / broad, (b - a) / tall)) }, W, H);
+    } else if (short) {
+      const a = 46, b = $('#inv-list').offsetTop - 4;
+      stage.room = stage.place({ x: W * 0.7, y: (a + b) / 2, size: Math.min((b - a) / tall, (W * 0.44) / broad) }, W, H);
+    } else stage.room = stage.place({ x: W * 0.59, y: H * 0.53, size: Math.min(H * 0.68, W * 0.42, (H - 100) / tall) }, W, H);
   }
   function resize() {
     // Sur mobile, la barre d'adresse va et vient : on se cale sur la toile, dont la hauteur ne bouge pas.
@@ -217,10 +224,10 @@ function start() {
     W = w; H = h; portrait = W / H < 1;
     renderer.setPixelRatio(ratio); renderer.setSize(W, H, false);
     camera.aspect = W / H;
-    title.draw(portrait);
+    title.draw(W / H);
     away = 400;
     const viewH = 2 * away * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const tw = Math.min(viewH * camera.aspect * 0.94, (viewH * (portrait ? 0.54 : 0.545)) / title.ratio);
+    const tw = Math.min(viewH * camera.aspect * 0.94, (viewH * (portrait ? (W / H > 0.6 ? 0.56 : 0.54) : 0.545)) / title.ratio);
     title.mesh.scale.set(tw, tw * title.ratio, 1);
     ocean.uniforms.uRect.value.set(0, 0, tw, tw * title.ratio);
     swell.resize(Math.min(devicePixelRatio, 2)); floor.resize(Math.min(devicePixelRatio, 2));
@@ -267,6 +274,7 @@ function start() {
   const lastYears = Math.max(...DECAY.map((d) => d.years).filter(Number.isFinite));
   let far = 60, canPick = true;
   let act = -1, time = 40, prev = performance.now(), hover = null, mouse = null, text = {};
+  const count1 = (el, key, value) => { if (text[key] !== value) { text[key] = value; el.innerHTML = value.replace(/\d/g, '<span class="digit">$&</span>'); } };
   const write = (el, key, value) => { if (text[key] !== value) { text[key] = value; el.textContent = value; } };
 
   function frame(now) {
@@ -284,7 +292,7 @@ function start() {
     document.body.classList.toggle('light', timeline(y) > 5.9 && scrollY < end - 40);
     document.body.classList.toggle('end', scrollY > end + 40); // le menu ne passe pas sur les textes de la fin
     const last = floor.canvas.parentElement.getBoundingClientRect();
-    if (last.top < H && last.bottom > 0) { floor.draw(kg(now), dt, still); write(total, 'total', number(Math.floor(kg(now)))); }
+    if (last.top < H && last.bottom > 0) { floor.draw(kg(now), dt, still); count1(total, 'total', number(Math.floor(kg(now)))); }
     const at = timeline(y), under0 = y > end - H * 0.45; // le pied de page a recouvert la jauge
     gauge.set(y, at > 5.9 && !under0);
     mix(at, (y - before) / Math.max(dt, 0.001), dt, under0 ? range(y, end, gauge.max) : null);
@@ -365,7 +373,7 @@ function start() {
       const floating = field.update({
         time, amp, camera, hover: card.object ?? hover,
         grid, front, step: track(t, [[2.2, 0], [2.32, 1], [2.45, 1], [2.55, 2], [2.66, 2], [2.76, 3]]),
-        deep: range(t, 2.95, 3.17), lift: Math.max(0, camera.position.y + 4), top: 2, bottom: -78, fade: ease(range(t, 3.52, 3.66)),
+        deep: range(t, 2.95, 3.17), lift: Math.max(0, camera.position.y + 4), top: 2, bottom: -78, fade: ease(range(t, 3.52, 3.66)), tall: portrait, foot: foot * ratio,
       });
       if (floating) { u.uContact.value = field.contact.target.texture; field.contact.render(renderer); }
     }
@@ -376,7 +384,7 @@ function start() {
 
     /* Textes */
     play(t);
-    write(live, 'live', number(Math.floor(kg(now))));
+    count1(live, 'live', number(Math.floor(kg(now))));
     if (t > 3.8 && t < 5.1) {
       const past = range(t, 4.08, 4.78) * (lastYears + 60);
       write(yearEl, 'year', String(START_YEAR + Math.round(past)));
@@ -392,13 +400,16 @@ function start() {
   }
 
   /* Baisse la résolution si l'appareil peine, la remonte s'il respire. */
-  let slow = 0, fast = 0;
+  let slow = 0, fast = 0, thin = false;
   function govern(dt) {
     if (dt >= 0.1) return;
     slow = dt > 1 / 45 ? slow + 1 : Math.max(0, slow - 2);
     fast = dt < 1 / 56 ? fast + 1 : 0;
     const next = slow > 40 ? Math.max(0.8, ratio - 0.25) : fast > 600 ? Math.min(maxRatio, ratio + 0.25) : ratio;
-    if (slow > 40) slow = 0;
+    if (slow > 40) {
+      slow = 0;
+      if (ratio <= 0.8 && !thin) { thin = true; field.horizon.thin(0.45); } // la netteté ne suffit pas : moins d'objets au loin
+    }
     if (fast > 600) fast = -3000;
     if (next !== ratio) { ratio = next; renderer.setPixelRatio(ratio); renderer.setSize(W, H, false); }
   }
@@ -441,7 +452,7 @@ function start() {
     describe();
     buttons.forEach((b, k) => b.setAttribute('aria-current', k === n));
     if (act === 6 && $('#inv-list').scrollWidth > W) buttons[n].scrollIntoView({ inline: 'center', block: 'nearest' });
-    return stage.show(n);
+    return stage.show(n).then(() => { if (H) showroom(); });
   }
   $('#inv-list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { select(+b.dataset.n); touch(ITEMS[chosen].id, 0, true); } });
   addEventListener('keydown', (e) => {
@@ -475,7 +486,7 @@ function start() {
   let copied = 0;
   share.addEventListener('click', async () => {
     const text = tr('{kg} kg of plastic ended up in the ocean while I was on this site.').replace('{kg}', number(Math.floor(kg(performance.now()))));
-    const url = $('meta[property="og:url"]').content + (lang === 'fr' ? 'fr/' : ''); // la page /fr/ donne un aperçu en français
+    const url = $('meta[property="og:url"]').content.replace(/fr\/$/, '') + (lang === 'fr' ? 'fr/' : ''); // la page /fr/ donne un aperçu en français
     count('partage');
     if (coarse && navigator.share) { navigator.share({ title: document.title, text, url }).catch(() => {}); return; }
     if (!await copy(`${text} ${url}`)) return;
@@ -490,6 +501,15 @@ function start() {
     card.close(); describe(); share.textContent = tr('Share this');
     sound.textContent = tr(sound.getAttribute('aria-pressed') === 'true' ? 'Sound on' : 'Sound off');
   });
+
+  /* La 3D peut s'arrêter : un téléphone qui manque de mémoire la coupe, souvent au retour d'une autre application. */
+  const lost = $('#lost');
+  let wait = 0;
+  const notice = () => { clearTimeout(wait); wait = setTimeout(() => { if (renderer.getContext().isContextLost()) { lost.hidden = false; $('#lost button').focus({ preventScroll: true }); } }, 1200); };
+  renderer.domElement.addEventListener('webglcontextlost', notice);
+  renderer.domElement.addEventListener('webglcontextrestored', () => { clearTimeout(wait); scene.environment = skyLight(renderer); lost.hidden = true; });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) notice(); });
+  $('#lost button').addEventListener('click', () => { loader.resume(scrollY); location.reload(); });
 
   /* Démarrage */
   Promise.all([
