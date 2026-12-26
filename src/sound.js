@@ -10,7 +10,7 @@ import { HITS } from './hits.js';
 /** Matière de chaque objet : ce qu'on entend quand on le touche ou quand il se pose. */
 const MATTER = {
   bottle: 'plastic', bag: 'soft', net: 'soft', flipflop: 'soft', lighter: 'plastic', cup: 'plastic', can: 'can', glass: 'glass',
-  tyre: 'rubber', drum: 'drum', container: 'container', toy: 'rubber', ball: 'rubber', jerrycan: 'plastic', battery: 'can',
+  tyre: 'rubber', drum: 'drum', container: 'container', toy: 'squeak', ball: 'rubber', jerrycan: 'plastic', battery: 'can',
 };
 /** Volume de chaque boucle au fil de l'histoire : [moment, volume]. */
 const MIX = {
@@ -60,6 +60,12 @@ function start(name, buffer, loopable) {
   return gain;
 }
 
+/**
+ * Sur iPhone, l'interrupteur « silencieux » coupe le son des pages web, sauf si la page se déclare comme un lecteur.
+ * On ne le fait que si le visiteur a choisi le son ; quand il le coupe, on rend la main à sa musique.
+ */
+const claim = (type) => { try { if (navigator.audioSession) navigator.audioSession.type = type; } catch { /* autre navigateur */ } };
+
 async function build() {
   ctx = new AudioContext();
   ctx.resume(); // tout de suite, tant que le clic du visiteur compte
@@ -88,16 +94,21 @@ async function build() {
 let building;
 export async function toggleSound(state) {
   on = state;
+  if (on) claim('playback'); // avant de lancer le son
   if (on) await (building ??= build().catch((err) => { building = null; ctx?.close(); ctx = null; ready = false; throw err; }));
   if (!ctx) return;
   if (on) await ctx.resume();
   master.gain.setTargetAtTime(on ? 0.9 : 0, ctx.currentTime, on ? 0.6 : 0.12);
+  if (!on) setTimeout(() => { if (!on) { ctx.suspend(); claim('auto'); } }, 700);
 }
 // L'onglet n'est plus visible : silence.
 document.addEventListener('visibilitychange', () => {
   if (!ctx) return;
   if (document.hidden) ctx.suspend(); else if (on) ctx.resume();
 });
+
+// Un appel ou une alarme a pu couper le son : le prochain toucher le relance.
+addEventListener('pointerdown', () => { if (on && ctx && !document.hidden && ctx.state !== 'running') ctx.resume(); });
 
 const last = {};
 /** Joue un bruitage. gain, rate : hauteur, pan : de -1 à 1, echo : part de réverbération, dull : fréquence de coupure, gap : temps mini entre deux. */

@@ -137,6 +137,19 @@ add('swell', [fade(sw * (1 - np.exp(-t * 7)) * np.exp(-t * 1.5), .01, .5)], .6)
 add('tick', [modal(.05, f, (1, 2.7), 150, .5, .001, 7000, .5) for f in (1250, 1450, 1650)], .3)
 add('button', [modal(.14, 520, (1, 2.01), 40, .6, .002, 3000, .25)], .4)
 
+def squeak(f, seed):
+    """Le « pouic » d'un jouet de bain : on presse, il chante en montant, puis il reprend son air."""
+    r = np.random.default_rng(seed)
+    def voice(d, line, env, air):
+        u = np.linspace(0, 1, int(d * SR)); t = T(d)[:len(u)]; u = u[:len(t)]
+        pitch = f * np.interp(u, *line) * (1 + .012 * np.sin(2 * np.pi * 31 * t)); ph = 2 * np.pi * np.cumsum(pitch) / SR
+        x = sum(a * np.sin(h * ph + h) for h, a in ((1, 1), (2, .42), (3, .2), (4, .07))) * (1 - .22 * (.5 + .5 * np.sin(2 * np.pi * 74 * t)))
+        return fade((x + air * bp(r.standard_normal(len(t)), 1800, 5200)) * np.interp(u, *env), .004, .03)
+    press = voice(.17, ((0, .18, .6, 1), (.72, 1.0, 1.3, 1.16)), ((0, .12, .7, 1), (0, 1, .8, 0)), .10)
+    back = voice(.13, ((0, .4, 1), (1.05, .92, .74)), ((0, .2, 1), (0, .42, 0)), .22)
+    return lp(np.concatenate([press, np.zeros(int(.045 * SR)), back]), 6500)
+add('squeak', [squeak(f, i) for i, f in enumerate((860, 930, 1000))], .42)
+
 def write(name, x, rate, ch):
     x = np.atleast_2d(x); raw = (np.clip(x, -1, 1).T * 32767).astype('<i2').tobytes()
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-b:a', rate, os.path.join(OUT, name + '.mp3')], input=raw, check=True)
